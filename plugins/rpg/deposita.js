@@ -1,4 +1,3 @@
-import { createInteractiveButtons } from '@whiskeysockets/baileys';
 import {
     pendingDeposito,
     parseDepositInput,
@@ -102,35 +101,9 @@ export default {
             return;
         }
 
-        // Nessun argomento: prova i bottoni interattivi, altrimenti fallback a testo
+        // Nessun argomento: mostra le opzioni e salva lo stato pending
         setPending(userId, { chat: remoteJid });
 
-        const buttons = [
-            { buttonId: '/deposita 25%', buttonText: { displayText: '25%' }, type: 1 },
-            { buttonId: '/deposita 50%', buttonText: { displayText: '50%' }, type: 1 },
-            { buttonId: '/deposita 75%', buttonText: { displayText: '75%' }, type: 1 },
-            { buttonId: '/deposita tutto', buttonText: { displayText: 'Tutto' }, type: 1 },
-        ];
-
-        let buttonsSent = false;
-        if (sock && remoteJid) {
-            try {
-                await sock.sendMessage(remoteJid, createInteractiveButtons({
-                    headerText: '🏦 Deposita',
-                    bodyText: 'Quanti coins vuoi depositare?',
-                    footerText: `👛 ${money} coins — 🏦 ${player.bankCoins} coins`,
-                    buttons,
-                }));
-                buttonsSent = true;
-            }
-            catch (error) {
-                console.error('[deposita] bottoni non disponibili su questo account:', error instanceof Error ? error.message : error);
-            }
-        }
-
         await reply(formatPending(money, player.bankCoins));
-        if (!buttonsSent) {
-            await reply('💡 I bottoni interattivi richiedono WhatsApp Business. Scrivi comunque il numero o l\'importo.');
-        }
     },
 };
