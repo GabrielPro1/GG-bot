@@ -1,8 +1,8 @@
 # GG-bot
 
-Bot WhatsApp basato su [Baileys](https://github.com/WhiskeySockets/Baileys), con integrazione Telegram opzionale, dashboard web, database SQLite e funzionalità AI opzionali tramite Google Gemini.
+Bot Discord basato su [discord.js](https://discord.js.org/), con dashboard web, database SQLite e funzionalità AI opzionali tramite Google Gemini.
 
-Questa guida descrive l'installazione e la configurazione su **Windows 10/11**, utilizzando il branch `windows` del repository.
+Questa guida descrive l'installazione e la configurazione su **Windows 10/11**, utilizzando il branch `discord` del repository.
 
 ---
 
@@ -44,10 +44,10 @@ Per esempio:
 cd C:\HomeServer
 ```
 
-Clona esclusivamente il branch Windows:
+Clona esclusivamente il branch Discord:
 
 ```powershell
-git clone --branch windows --single-branch https://github.com/GabrielPro1/GG-bot.git GG-bot
+git clone --branch discord --single-branch https://github.com/GabrielPro1/GG-bot.git GG-bot
 ```
 
 Entra nella cartella del progetto:
@@ -65,7 +65,7 @@ git branch --show-current
 Il risultato atteso è:
 
 ```text
-windows
+discord
 ```
 
 ---
@@ -131,30 +131,39 @@ Il file contiene le variabili di configurazione del bot.
 
 ### Variabili principali
 
-#### Telegram
+#### Discord
 
 ```env
-TELEGRAM_BOT_TOKEN=
+DISCORD_BOT_TOKEN=
+DISCORD_GUILD_ID=
 ```
 
-Inserisci il token del bot Telegram se desideri attivare l'integrazione Telegram.
+Inserisci il token del bot Discord (ottenibile dal [Discord Developer Portal](https://discord.com/developers/applications)). Il bot richiede gli intent **Message Content**, **Guild Messages** e **Direct Messages** abilitati nel portale.
 
-Se lasci il campo vuoto, il bot Telegram rimane disattivato. Il collegamento WhatsApp continua a funzionare.
+`DISCORD_GUILD_ID` è opzionale: se imposti l'ID del tuo server, i comandi slash appariranno immediatamente nella tendina `/` su quel server. Se lo lasci vuoto, i comandi sono globali e possono impiegare fino a un'ora per apparire.
 
-#### Proprietari WhatsApp
+##### Invitare il bot al server
+
+Perché i comandi slash `/` compaiano nella tendina, devi invitare il bot con lo scope `applications.commands`:
+
+```text
+https://discord.com/oauth2/authorize?client_id=ID_DEL_BOT&permissions=314880&scope=bot%20applications.commands
+```
+
+Sostituisci `ID_DEL_BOT` con l'ID applicazione dal Developer Portal. I permessi consigliati: invia messaggi, leggi cronologia, usa comandi slash, embed, allegati.
+
+#### Proprietari
 
 ```env
 BOT_OWNERS=
 ```
 
-Inserisci gli identificativi WhatsApp degli owner, separati da virgola.
-
-Sono supportati gli identificativi LID e PN.
+Inserisci gli ID utente Discord degli owner, separati da virgola.
 
 Esempio:
 
 ```env
-BOT_OWNERS=1234@lid,999@s.whatsapp.net
+BOT_OWNERS=123456789012345678,987654321098765432
 ```
 
 #### Dashboard web
@@ -195,21 +204,13 @@ La chiave API è facoltativa.
 
 Se non viene inserita, il bot continua a funzionare, ma le funzionalità AI che dipendono da Gemini rimangono disattivate.
 
-#### Livello dei log Baileys
+#### Livello dei log Discord
 
 ```env
-BAILEYS_LOG_LEVEL=silent
+DISCORD_LOG_LEVEL=silent
 ```
 
-Valori disponibili:
-
-- `silent`
-- `error`
-- `warn`
-- `info`
-- `debug`
-
-Il valore predefinito è `silent`.
+Imposta il livello di verbosità dei log (se supportato dalla configurazione). Il valore predefinito è `silent`.
 
 ### Altre impostazioni
 
@@ -231,33 +232,19 @@ In alternativa, su PowerShell:
 npm.cmd start
 ```
 
-Durante il primo avvio:
+Durante l'avvio:
 
 1. Il bot inizializza il database SQLite.
 2. Viene avviata la dashboard web.
-3. Viene inizializzato il collegamento WhatsApp.
-4. Nel terminale compare un QR code.
+3. Il bot si connette a Discord usando `DISCORD_BOT_TOKEN`.
 
-### Collegare WhatsApp
-
-Dal telefono:
-
-1. Apri WhatsApp.
-2. Vai su **Dispositivi collegati**.
-3. Seleziona **Collega un dispositivo**.
-4. Inquadra il QR code mostrato nel terminale.
-
-Al termine del collegamento, il bot dovrebbe mostrare:
+Al termine della connessione, il bot dovrebbe mostrare:
 
 ```text
-GG Bot connected.
+Discord connesso come <nome-bot>#<tag>
 ```
 
-La sessione WhatsApp viene salvata nella cartella `auth`.
-
-Nei successivi avvii non sarà normalmente necessario scansionare nuovamente il QR code, perché Baileys riutilizzerà la sessione salvata.
-
-**Non eliminare la cartella `auth`**, a meno che tu non voglia scollegare la sessione e configurare nuovamente il dispositivo.
+Assicurati che il bot sia stato invitato nel tuo server Discord con i permessi necessari (lettura/invio messaggi, lettura cronologia messaggi).
 
 ---
 
@@ -271,9 +258,8 @@ http://127.0.0.1:3000
 
 Mostra informazioni come:
 
-- Stato della connessione WhatsApp.
+- Stato della connessione Discord.
 - Tempo di attività del bot.
-- Numero di sessioni.
 - Numero di comandi.
 - Giocatori e identità registrate.
 - Utilizzo della RAM.
@@ -317,7 +303,6 @@ Durante l'esecuzione il bot crea e utilizza alcune cartelle:
 
 | Cartella | Contenuto |
 |---|---|
-| `auth/` | Credenziali e sessioni WhatsApp |
 | `data/` | Database SQLite e dati persistenti |
 | `node_modules/` | Dipendenze Node.js |
 | `logs/` | Eventuali file di log |
@@ -328,7 +313,7 @@ Il database principale si trova in:
 data/gg-bot.db
 ```
 
-Le cartelle `auth/` e `data/` contengono informazioni importanti e devono essere incluse nei backup.
+La cartella `data/` contiene informazioni importanti e deve essere inclusa nei backup.
 
 **Non condividere né pubblicare queste cartelle.**
 
@@ -339,13 +324,13 @@ Le cartelle `auth/` e `data/` contengono informazioni importanti e devono essere
 Prima di aggiornare il progetto:
 
 1. Arresta il bot.
-2. Effettua un backup delle cartelle `auth/` e `data/`.
+2. Effettua un backup della cartella `data/`.
 3. Apri PowerShell nella cartella del progetto.
 
-Per aggiornare il branch Windows:
+Per aggiornare il branch Discord:
 
 ```powershell
-git pull origin windows
+git pull origin discord
 ```
 
 Aggiorna le dipendenze:
@@ -374,15 +359,13 @@ Se hai apportato modifiche personali ai file del progetto, verifica prima eventu
 
 Alcune precauzioni importanti:
 
-- Non condividere il QR code WhatsApp.
-- Non pubblicare la cartella `auth/`.
 - Non pubblicare la cartella `data/`.
 - Non caricare il file `.env` su GitHub.
-- Non condividere token Telegram o chiavi API Gemini.
+- Non condividere il token Discord o le chiavi API Gemini.
 - Non esporre la dashboard direttamente su Internet.
 - Mantieni aggiornati Node.js e le dipendenze.
 
-Il repository include un `.gitignore` che esclude già file e cartelle sensibili, tra cui `.env`, `auth/`, `data/` e `node_modules/`.
+Il repository include un `.gitignore` che esclude già file e cartelle sensibili, tra cui `.env`, `data/` e `node_modules/`.
 
 Prima di ogni aggiornamento importante, esegui un backup dei dati.
 

@@ -126,7 +126,7 @@ export default {
             return;
         }
         const attackerDisplay = `@${attackerIdentity.username ?? 'sfidante'}`;
-        const defenderDisplay = `@${defenderIdentity.username ?? defenderIdentity.lid ?? defenderIdentity.pn ?? 'giocatore misterioso'}`;
+        const defenderDisplay = `@${defenderIdentity.username ?? defenderIdentity.userId ?? 'giocatore misterioso'}`;
         await reply(renderCombatOutcome(result, attackerDisplay, defenderDisplay));
     },
 };

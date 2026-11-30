@@ -130,7 +130,7 @@ export default {
             ].join('\n')).join('\n'));
             return;
         }
-        const victimDisplay = victimIdentity.username ?? victimIdentity.lid ?? victimIdentity.pn ?? 'giocatore misterioso';
+        const victimDisplay = victimIdentity.username ?? victimIdentity.userId ?? 'giocatore misterioso';
         await reply(renderRobResult(result, `@${victimDisplay}`));
     },
 };

@@ -2,13 +2,11 @@ import { formatBytes, formatCount, formatDuration, formatPercent } from '../../l
 
 const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 
-function whatsappLabel(state) {
+function discordLabel(state) {
     if (state === 'open')
         return '🟢 Connesso';
     if (state === 'connecting')
         return '🟡 Connessione…';
-    if (state === 'qr')
-        return '🟡 QR in attesa';
     if (state === 'close')
         return '🔴 Disconnesso';
     return '⚪ Sconosciuto';
@@ -86,8 +84,7 @@ export default {
             '',
             '🤖 *BOT*',
             `⏱️ Uptime: ${formatDuration(bot.uptimeSeconds)}`,
-            `🔌 WhatsApp: ${whatsappLabel(bot.whatsapp?.state)}`,
-            `🔗 Sessioni gestite: ${formatCount(bot.sessions.open)} aperte / ${formatCount(bot.sessions.total)}`,
+            `🔌 Discord: ${discordLabel(bot.discord?.state)}`,
             `📦 Comandi: ${formatCount(bot.commands)}`,
             `👥 Giocatori: ${formatCount(bot.players)} • Identità: ${formatCount(bot.identities)}`,
             `💬 Messaggi: ${formatCount(bot.messagesReceived)} • Comandi usati: ${formatCount(bot.commandsExecuted)}`,

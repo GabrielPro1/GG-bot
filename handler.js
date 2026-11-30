@@ -1,52 +1,11 @@
-import { isJidGroup, proto, generateWAMessageFromContent, prepareWAMessageMedia, downloadMediaMessage, normalizeMessageContent, } from '@whiskeysockets/baileys';
 import { disabledAiView } from './lib/ai/ai.service.js';
 import { handleAiModeMessage } from './lib/ai/ai-mode.js';
 import { loadMenuImage } from './lib/commands/menu-images.js';
 import { renderSectionList } from './lib/commands/menu-text.js';
-import { pendingDeposito, parseDepositInput, clearPending } from './lib/commands/deposit-pending.js';
-import { formatError, formatResult } from './plugins/rpg/deposita.js';
+import { textEmbed, errorEmbed } from './lib/discord/embed.js';
 const TEXT_PREVIEW_MAX_LENGTH = 100;
-const IGNORED_JID_SUFFIXES = ['@newsletter', '@broadcast'];
-/**
- * Canali (@newsletter), status e broadcast list non sono chat: il bot non deve
- * leggerli, contarne i messaggi né rispondere. Controlliamo tutti i JID della
- * chiave perché a volte il canale arriva in un campo alternativo.
- */
-function isIgnoredJid(jid) {
-    if (typeof jid !== 'string')
-        return false;
-    const normalized = jid.trim().toLowerCase();
-    return IGNORED_JID_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
-}
-function isIgnoredMessage(message) {
-    const key = message?.key;
-    return [key?.remoteJid, key?.remoteJidAlt, key?.participant, key?.participantAlt].some(isIgnoredJid);
-}
-/** Limite superiore per i byte delle immagini inviate a Gemini (il limite dati inline è ~20MB). */
 const MAX_AI_IMAGE_BYTES = 20_000_000;
 const AI_IMAGE_ERROR = '⚠️ Non è stato possibile scaricare l\'immagine. Riprova.';
-function extractMentionedJids(message) {
-    const mentionedJid = message?.extendedTextMessage?.contextInfo?.mentionedJid;
-    return mentionedJid ?? [];
-}
-function resolveMentions(identityService, message) {
-    return extractMentionedJids(message).map((jid) => ({
-        jid,
-        identity: identityService.fromJid(jid),
-    }));
-}
-function resolveQuoted(identityService, message) {
-    const contextInfo = message?.extendedTextMessage?.contextInfo;
-    if (!contextInfo)
-        return null;
-    const quotedJid = contextInfo.participant ?? contextInfo.remoteJid ?? null;
-    if (!quotedJid)
-        return null;
-    return {
-        jid: quotedJid,
-        identity: identityService.fromJid(quotedJid),
-    };
-}
 function truncateText(text) {
     const normalized = text.replace(/\s+/g, ' ').trim();
     return normalized.length > TEXT_PREVIEW_MAX_LENGTH
@@ -55,90 +14,6 @@ function truncateText(text) {
 }
 function captionPreview(caption) {
     return caption ? truncateText(caption) : undefined;
-}
-function summarizeMessage(message) {
-    if (!message)
-        return { kind: 'empty' };
-    if (message.conversation)
-        return { kind: 'text', preview: truncateText(message.conversation) };
-    if (message.extendedTextMessage?.text) {
-        return { kind: 'text', preview: truncateText(message.extendedTextMessage.text) };
-    }
-    if (message.imageMessage) {
-        return { kind: 'image', preview: captionPreview(message.imageMessage.caption) };
-    }
-    if (message.videoMessage) {
-        return { kind: 'video', preview: captionPreview(message.videoMessage.caption) };
-    }
-    if (message.documentMessage) {
-        return { kind: 'document', preview: captionPreview(message.documentMessage.caption) };
-    }
-    if (message.audioMessage)
-        return { kind: 'audio' };
-    if (message.stickerMessage)
-        return { kind: 'sticker' };
-    if (message.contactMessage)
-        return { kind: 'contact' };
-    if (message.locationMessage)
-        return { kind: 'location' };
-    if (message.liveLocationMessage)
-        return { kind: 'live-location' };
-    if (message.pollCreationMessage)
-        return { kind: 'poll' };
-    if (message.reactionMessage)
-        return { kind: 'reaction' };
-    if (message.listResponseMessage) {
-        const rowId = message.listResponseMessage.singleSelectReply?.selectedRowId;
-        return { kind: 'list-response', preview: rowId ? truncateText(rowId) : undefined };
-    }
-    if (message.interactiveResponseMessage) {
-        const paramsJson = message.interactiveResponseMessage.nativeFlowResponseMessage?.paramsJson;
-        if (paramsJson) {
-            try {
-                const params = JSON.parse(paramsJson);
-                const id = params.selected_id ?? params.id;
-                return { kind: 'interactive-response', preview: id ? truncateText(id) : truncateText(paramsJson) };
-            }
-            catch {
-                return { kind: 'interactive-response', preview: truncateText(paramsJson) };
-            }
-        }
-        return { kind: 'interactive-response' };
-    }
-    if (message.templateButtonReplyMessage?.selectedId) {
-        return {
-            kind: 'template-button-reply',
-            preview: truncateText(message.templateButtonReplyMessage.selectedId),
-        };
-    }
-    const firstSetKey = Object.keys(message).find((key) => message[key] != null);
-    return { kind: firstSetKey ?? 'unknown' };
-}
-function extractText(message) {
-    const content = normalizeMessageContent(message);
-    if (content?.conversation)
-        return content.conversation;
-    if (content?.extendedTextMessage?.text)
-        return content.extendedTextMessage.text;
-    if (content?.listResponseMessage?.singleSelectReply?.selectedRowId) {
-        return content.listResponseMessage.singleSelectReply.selectedRowId;
-    }
-    if (content?.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson) {
-        try {
-            const params = JSON.parse(content.interactiveResponseMessage.nativeFlowResponseMessage.paramsJson);
-            return params.selected_id ?? params.id ?? null;
-        }
-        catch {
-            return null;
-        }
-    }
-    if (content?.templateButtonReplyMessage?.selectedId) {
-        return content.templateButtonReplyMessage.selectedId;
-    }
-    return null;
-}
-function isImageMessage(message) {
-    return message?.imageMessage != null;
 }
 function renderXpLevelUp(result) {
     const extraLevels = result.levelsGained > 1 ? ` (+${result.levelsGained} livelli)` : '';
@@ -152,331 +27,146 @@ function renderXpLevelUp(result) {
     ].join('\n');
 }
 /**
- * Scarica in memoria i byte dell'immagine di un messaggio ricevuto (mai salvata su
- * disco). Ritorna null se il messaggio non ha immagini, è troppo grande o il
- * download fallisce. Non logga contenuto binario né credenziali.
+ * Registra i listener su un client Discord per gestire i messaggi in arrivo.
+ * Equivalente di registerMessageLogger di WhatsApp, adattato a discord.js.
+ *
+ * @param {import('discord.js').Client} client - client Discord
+ * @param {Object} identityService - servizio identità
+ * @param {Object} dispatcher - dispatcher comandi
+ * @param {Object} ai - servizio AI (opzionale)
+ * @param {Object} dashboard - servizio dashboard (opzionale)
  */
-async function tryDownloadImage(message) {
-    const imageMessage = message.message?.imageMessage;
-    if (!imageMessage)
-        return null;
-    if (typeof imageMessage.fileLength === 'number' && imageMessage.fileLength > MAX_AI_IMAGE_BYTES) {
-        return null;
-    }
-    try {
-        const buffer = await downloadMediaMessage(message, 'buffer', {});
-        if (!buffer || buffer.byteLength === 0)
-            return null;
-        if (buffer.byteLength > MAX_AI_IMAGE_BYTES)
-            return null;
-        return {
-            mimeType: imageMessage.mimetype ?? 'image/jpeg',
-            data: buffer,
-        };
-    }
-    catch (error) {
-        console.error('[ai] failed to download image:', error instanceof Error ? error.message : error);
-        return null;
-    }
-}
-export function registerMessageLogger(sock, identityService, dispatcher, ai = disabledAiView()) {
-    sock.ev.on('messages.upsert', ({ messages, type }) => {
-        // Scarta subito cronologia e canali/broadcast, prima di qualsiasi log o
-        // elaborazione: non devono comparire nel terminale.
-        if (type !== 'notify')
+export function registerMessageLogger(client, identityService, dispatcher, ai = disabledAiView(), dashboard = dispatcher?.dashboard) {
+    client.on('messageCreate', async (message) => {
+        if (message.author.bot)
             return;
-        for (const message of messages) {
-            if (isIgnoredMessage(message))
-                continue;
-            void handleMessage(message, type);
+        if (!message.guild && message.channel.type !== 1)
+            return;
+        const summary = {
+            kind: 'text',
+            preview: message.content ? message.content.slice(0, 100) : '',
+        };
+        dashboard?.recordMessage?.(summary.kind);
+        const identity = identityService.fromDiscordId
+            ? identityService.fromDiscordId(message.author.id)
+            : { userId: message.author.id, username: message.author.username };
+        const lines = [
+            'incoming:',
+            `  id             : ${message.id}`,
+            `  channelId      : ${message.channelId}`,
+            `  guildId        : ${message.guildId ?? '-'}`,
+            `  authorId       : ${message.author.id}`,
+            `  authorUsername : ${message.author.username}`,
+            `  messageType    : ${summary.kind}`,
+            `  senderUserId   : ${identity?.userId ?? '-'}`,
+        ];
+        if (identity?.username) {
+            lines.push(`  senderUsername : ${identity.username}`);
         }
-    });
-    async function handleMessage(message, type) {
-        try {
-            if (message.key.fromMe)
-                return;
-            // Solo i messaggi in tempo reale vanno gestiti: la cronologia, i
-            // messaggi arrivati mentre il bot era offline e le altre
-            // sincronizzazioni arrivano come "append" e vanno ignorati.
-            if (type !== 'notify')
-                return;
-            const chatJid = message.key.remoteJid;
-            // I canali (@newsletter) e gli status non sono chat: non vanno né
-            // loggati né processati.
-            if (!chatJid || isIgnoredMessage(message))
-                return;
-            const summary = summarizeMessage(message.message);
-            const origin = 'incoming';
-            const dashboard = dispatcher?.dashboard;
-            dashboard?.recordMessage?.(summary.kind);
-            const identity = identityService.fromMessage(message);
-            const lines = [
-                `${origin}:`,
-                `  id             : ${message.key.id ?? '-'}`,
-                `  remoteJid      : ${message.key.remoteJid ?? '-'}`,
-                `  remoteJidAlt   : ${message.key.remoteJidAlt ?? '-'}`,
-                `  participant    : ${message.key.participant ?? '-'}`,
-                `  participantAlt : ${message.key.participantAlt ?? '-'}`,
-                `  messageType    : ${summary.kind}`,
-                `  senderUserId   : ${identity?.userId ?? '-'}`,
-                `  senderLid      : ${identity?.lid ?? '-'}`,
-                `  senderPn       : ${identity?.pn ?? '-'}`,
-            ];
-            if (identity?.username) {
-                lines.push(`  senderUsername : ${identity.username}`);
+        if (summary.preview !== undefined) {
+            lines.push(`  content        : ${summary.preview}`);
+        }
+        console.log(lines.join('\n'));
+        if (!identity)
+            return;
+        const text = message.content;
+        if (!text)
+            return;
+        const xpView = dispatcher?.rpg;
+        if (text && typeof xpView?.awardChatXp === 'function') {
+            const xpResult = xpView.awardChatXp(identity.userId, text);
+            if (xpResult.awarded) {
+                dashboard?.recordChatXp?.(xpResult.amount);
             }
-            if (summary.preview !== undefined) {
-                lines.push(`  content        : ${summary.preview}`);
-            }
-            console.log(lines.join('\n'));
-            if (!identity)
-                return;
-            const text = extractText(message.message);
-            const xpView = dispatcher?.rpg;
-            if (text && typeof xpView?.awardChatXp === 'function') {
-                const xpResult = xpView.awardChatXp(identity.userId, text);
-                if (xpResult.awarded) {
-                    dashboard?.recordChatXp?.(xpResult.amount);
-                }
-                if (xpResult.awarded && xpResult.levelsGained > 0) {
-                    void sock
-                        .sendMessage(chatJid, { text: renderXpLevelUp(xpResult) })
-                        .catch((error) => {
-                            console.error('[xp] level-up message failed:', error instanceof Error ? error.message : error);
-                        });
-                }
-            }
-            if (ai.enabled && ai.activeChat(identity.userId) !== null) {
-                let image = null;
-                if (isImageMessage(message.message)) {
-                    image = await tryDownloadImage(message);
-                    if (image === null) {
-                        await sock.sendMessage(chatJid, { text: AI_IMAGE_ERROR });
-                        return;
-                    }
-                }
-                const routed = await handleAiModeMessage({
-                    ai,
-                    userId: identity.userId,
-                    text,
-                    image,
-                    reply: (replyText) => sock.sendMessage(chatJid, { text: replyText }).then(() => undefined),
+            if (xpResult.awarded && xpResult.levelsGained > 0) {
+                void message.channel
+                    .send(renderXpLevelUp(xpResult))
+                    .catch((error) => {
+                    console.error('[xp] level-up message failed:', error instanceof Error ? error.message : error);
                 });
-                if (routed === 'ai')
-                    return;
             }
-            if (!text) {
-                return;
+        }
+        if (ai?.enabled && ai.activeChat?.(identity.userId) !== null) {
+            let image = null;
+            if (message.attachments.size > 0) {
+                const attachment = message.attachments.first();
+                if (attachment && attachment.contentType && attachment.contentType.startsWith('image/')) {
+                    try {
+                        const response = await fetch(attachment.url);
+                        const buffer = Buffer.from(await response.arrayBuffer());
+                        if (buffer.byteLength > MAX_AI_IMAGE_BYTES) {
+                            await message.channel.send(AI_IMAGE_ERROR);
+                            return;
+                        }
+                        image = { mimeType: attachment.contentType, data: buffer };
+                    }
+                    catch (error) {
+                        console.error('[ai] failed to download image:', error instanceof Error ? error.message : error);
+                        await message.channel.send(AI_IMAGE_ERROR);
+                        return;
+                    }
+                }
             }
-            const reply = (replyText) => sock.sendMessage(chatJid, { text: replyText }).then(() => undefined);
-            const handled = await dispatcher
-                .handle(text, {
-                identity,
-                remoteJid: chatJid,
-                remoteJidAlt: message.key.remoteJidAlt ?? chatJid,
-                sock,
-                reply,
-                sendImage: (imageBuffer, caption, mimetype = 'image/jpeg') => sock
-                    .sendMessage(chatJid, { image: imageBuffer, caption, mimetype })
-                    .then(() => undefined),
-                sendList: async (options) => {
-                    // Una sezione è una lista che l'utente legge, non un secondo prompt: la
-                    // immagine e la lista viaggiano in una sola caption, che ogni client
-                    // mostra e che nessun nodo di relay può perdere.
-                    if (options.plain) {
-                        const caption = renderSectionList(options);
-                        const imageBuffer = await loadMenuImage(options.imageKey);
-                        try {
-                            await sock.sendMessage(chatJid, { image: imageBuffer, caption, mimetype: 'image/png' });
-                        }
-                        catch (error) {
-                            console.error('[menu] section list with image failed, falling back to text:', error);
-                            await sock.sendMessage(chatJid, { text: caption });
-                        }
-                        return;
-                    }
-                    // Un carousel con l'immagine di testata è l'unica forma che ogni client
-                    // rende. Richiede i nodi biz/bot: senza WhatsApp la scarta su Android
-                    // mentre iOS continua a mostrarla, ed è per questo che sembrava un
-                    // problema specifico del dispositivo.
-                    const imageBuffer = await loadMenuImage(options.imageKey);
-                    let imageMessage;
-                    try {
-                        ({ imageMessage } = await prepareWAMessageMedia({ image: imageBuffer }, { upload: sock.waUploadToServer, mediaUploadTimeoutMs: 30_000 }));
-                    }
-                    catch (error) {
-                        console.error('[menu] could not upload the header image:', error);
-                    }
-                    const buttonParamsJson = JSON.stringify({
-                        title: options.buttonText,
-                        sections: [
-                            {
-                                title: options.title,
-                                rows: options.rows.map((row) => ({
-                                    title: row.title,
-                                    description: row.description,
-                                    id: row.rowId,
-                                })),
-                            },
-                        ],
-                    });
-                    const nativeFlow = proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                        buttons: [proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
-                            name: 'single_select',
-                            buttonParamsJson,
-                        })],
-                        messageParamsJson: '{}',
-                        messageVersion: 1,
-                    });
-                    const bizNode = {
-                        tag: 'biz',
-                        attrs: {},
-                        content: [
-                            {
-                                tag: 'interactive',
-                                attrs: { type: 'native_flow', v: '1' },
-                                content: [
-                                    { tag: 'native_flow', attrs: { v: '9', name: 'mixed' } },
-                                ],
-                            },
-                        ],
-                    };
-                    const botNode = { tag: 'bot', attrs: { biz_bot: '1' } };
-                    const additionalNodes = isJidGroup(chatJid)
-                        ? [bizNode]
-                        : [bizNode, botNode];
-                    const relay = async (content) => {
-                        const fullMsg = generateWAMessageFromContent(chatJid, content, { userJid: sock.user?.id ?? '' });
-                        await sock.relayMessage(chatJid, fullMsg.message, {
-                            messageId: fullMsg.key.id,
-                            additionalNodes,
-                        });
-                    };
-                    const body = proto.Message.InteractiveMessage.Body.create({ text: options.text });
-                    const footer = proto.Message.InteractiveMessage.Footer.create({ text: options.footer });
-                    const card = proto.Message.InteractiveMessage.create({
-                        body,
-                        footer,
-                        nativeFlowMessage: nativeFlow,
-                    });
-                    if (imageMessage) {
-                        card.header = proto.Message.InteractiveMessage.Header.create({
-                            title: options.title,
-                            hasMediaAttachment: true,
-                            imageMessage,
-                        });
-                    }
-                    else {
-                        card.header = proto.Message.InteractiveMessage.Header.create({ title: options.title });
-                    }
-                    try {
-                        await relay({
-                            interactiveMessage: {
-                                carouselMessage: {
-                                    cards: [card],
-                                    messageVersion: 1,
-                                    carouselCardType: proto.Message.InteractiveMessage.CarouselMessage.CarouselCardType.HSCROLL_CARDS,
-                                },
-                                body: { text: options.text },
-                                footer: { text: options.footer },
-                            },
-                        });
-                        return;
-                    }
-                    catch (error) {
-                        console.error('[menu] carousel failed, trying the plain native flow:', error);
-                    }
-                    try {
-                        await relay({
-                            interactiveMessage: proto.Message.InteractiveMessage.create({
-                                body,
-                                footer,
-                                nativeFlowMessage: nativeFlow,
-                            }),
-                        });
-                        return;
-                    }
-                    catch (error) {
-                        console.error('[menu] native flow failed, falling back to text:', error);
-                    }
-                    // Non lasciare mai l'utente senza risposta: fallback al testo semplice.
-                    const lines = options.rows.map((row) => `• ${row.title} — ${row.rowId}`);
-                    await sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') });
+            const routed = await handleAiModeMessage({
+                ai,
+                userId: identity.userId,
+                text,
+                image,
+                reply: async (replyText) => {
+                    const embed = textEmbed(typeof replyText === 'string' ? replyText : replyText.join('\n'));
+                    await message.channel.send({ embeds: [embed] });
                 },
-                sendButtons: async (options) => {
-                    const buttonParamsJson = options.buttons
-                        .map((button) => ({
-                        name: 'quick_reply',
-                        buttonParamsJson: JSON.stringify({
-                            display_text: button.displayText,
-                            id: button.id,
-                        }),
-                    }))
-                        .map((button) => proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create(button));
-                    const interactiveMessage = proto.Message.InteractiveMessage.create({
-                        body: proto.Message.InteractiveMessage.Body.create({
-                            text: options.text,
-                        }),
-                        footer: proto.Message.InteractiveMessage.Footer.create({
-                            text: options.footer,
-                        }),
-                        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                            buttons: buttonParamsJson,
-                            messageParamsJson: '{}',
-                            messageVersion: 1,
-                        }),
-                    });
-                    const fullMsg = generateWAMessageFromContent(chatJid, { interactiveMessage }, { userJid: sock.user?.id ?? '' });
-                    const bizNode = {
-                        tag: 'biz',
-                        attrs: {},
-                        content: [
-                            {
-                                tag: 'interactive',
-                                attrs: { type: 'native_flow', v: '1' },
-                                content: [
-                                    { tag: 'native_flow', attrs: { v: '9', name: 'mixed' } },
-                                ],
-                            },
-                        ],
-                    };
-                    const botNode = { tag: 'bot', attrs: { biz_bot: '1' } };
-                    const additionalNodes = isJidGroup(chatJid)
-                        ? [bizNode]
-                        : [bizNode, botNode];
-                    await sock.relayMessage(chatJid, fullMsg.message, {
-                        messageId: fullMsg.key.id,
-                        additionalNodes,
-                    });
-                },
-                mentions: resolveMentions(identityService, message.message),
-                quoted: resolveQuoted(identityService, message.message),
             });
-            if (!handled && pendingDeposito.has(identity.userId)) {
-                const player = dispatcher.rpg.getOrCreatePlayer(identity.userId);
-                const money = player.walletCoins;
-                const parsed = parseDepositInput(text, money);
-                if (parsed.error) {
-                    await reply(formatError(parsed.error));
-                    return;
-                }
-                const deposito = parsed.amount;
-                if (deposito > money) {
-                    await reply(formatError('𝐍𝐨𝐧 𝐡𝐚𝐢 𝐚𝐛𝐛𝐚𝐬𝐭𝐚𝐧𝐳𝐚 *XP333* 𝐧𝐞𝐥 𝐩𝐨𝐫𝐭𝐚𝐟𝐨𝐠𝐥𝐢𝐨 👛'));
-                    return;
-                }
-                const result = dispatcher.rpg.deposit(identity.userId, deposito);
-                if (!result.ok) {
-                    await reply(formatError('⚠️ Quantità non valida.'));
-                    return;
-                }
-                clearPending(identity.userId);
-                await reply(formatResult(deposito, result.walletCoins, result.bankCoins));
+            if (routed === 'ai')
                 return;
-            }
         }
-        catch (error) {
-            console.error('Failed to process message:', error);
-        }
-    }
+        await dispatcher.handle(text, {
+            identity,
+            remoteJid: message.channelId,
+            sock: client,
+            reply: async (replyText) => {
+                const embed = textEmbed(typeof replyText === 'string' ? replyText : replyText.join('\n'));
+                await message.channel.send({ embeds: [embed] });
+            },
+            sendImage: async (imageBuffer, caption, mimetype = 'image/png') => {
+                const embed = textEmbed(caption || '');
+                await message.channel.send({
+                    embeds: [embed],
+                    files: [{ attachment: imageBuffer, name: 'image.png' }],
+                });
+            },
+            sendList: async (options) => {
+                if (options.plain) {
+                    const caption = renderSectionList(options);
+                    const imageBuffer = await loadMenuImage(options.imageKey);
+                    try {
+                        await message.channel.send({
+                            content: caption,
+                            files: imageBuffer ? [{ attachment: imageBuffer, name: 'image.png' }] : undefined,
+                        });
+                    }
+                    catch (error) {
+                        console.error('[menu] section list with image failed, falling back to text:', error);
+                        await message.channel.send(caption);
+                    }
+                    return;
+                }
+                const lines = options.rows.map((row) => `• ${row.title} — ${row.rowId}`);
+                await message.channel.send([options.text, ...lines].join('\n'));
+            },
+            sendButtons: async (options) => {
+                // Discord non supporta nativamente i quick-reply bottoni di WhatsApp.
+                // Invia il testo con le opzioni elencate.
+                const buttonLines = options.buttons.map((b, i) => `${i + 1}. ${b.displayText} (${b.id})`);
+                await message.channel.send([options.text, '', ...buttonLines].join('\n'));
+            },
+            mentions: message.mentions.users.map((u) => ({
+                jid: u.id,
+                identity: { userId: u.id, username: u.username },
+            })),
+            quoted: message.reference
+                ? { jid: message.reference.messageId, identity: null }
+                : null,
+        });
+    });
 }

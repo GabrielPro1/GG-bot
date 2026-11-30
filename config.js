@@ -11,6 +11,9 @@ export class OwnerService {
     isOwner(identity) {
         if (!identity)
             return false;
+        if (identity.userId && this.owners.has(normalizeIdentifier(identity.userId))) {
+            return true;
+        }
         if (identity.lid && this.owners.has(normalizeIdentifier(identity.lid))) {
             return true;
         }

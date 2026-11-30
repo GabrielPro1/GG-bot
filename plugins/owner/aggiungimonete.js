@@ -66,7 +66,7 @@ export default {
         }
         rpg.addCoins(targetIdentity.userId, amount);
         const wallet = rpg.getWalletBalance(targetIdentity.userId);
-        const display = `@${targetIdentity.username ?? targetIdentity.lid ?? targetIdentity.pn ?? 'giocatore'}`;
+        const display = `@${targetIdentity.username ?? targetIdentity.userId ?? 'giocatore'}`;
         await reply([
             '╭━━━━━╮',
             '┃  👑 MONETE AGGIUNTE   ┃',

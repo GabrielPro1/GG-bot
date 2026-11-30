@@ -1,8 +1,6 @@
 import 'dotenv/config';
-import { connectWhatsApp } from './lib/whatsapp/connection.js';
-import { SessionManager } from './lib/whatsapp/session-manager.js';
+import { connectDiscord } from './lib/discord/connection.js';
 import { registerMessageLogger } from './handler.js';
-import { startTelegramBot } from './lib/telegram/bot.js';
 import { IdentityService } from './lib/identity/identity.service.js';
 import { RpgService } from './lib/rpg/rpg.service.js';
 import { PlayerRepository } from './lib/rpg/player.repository.js';
@@ -44,18 +42,6 @@ rpgService.setNameResolver((userId) => {
     const identity = identityService.getById(userId);
     return identity?.username ?? null;
 });
-const sessionManager = new SessionManager({
-    onSocketCreated: (sock) => {
-        registerMessageLogger(sock, identityService, dispatcher, aiService);
-    },
-});
-dashboardService.setSessionManager(sessionManager);
-try {
-    await sessionManager.restoreSessions();
-}
-catch (error) {
-    console.error('[sessions] restore failed at boot:', error);
-}
 try {
     await startDashboardServer({ service: dashboardService });
 }
@@ -63,18 +49,20 @@ catch (error) {
     console.error('[dashboard] failed to start web dashboard:', error);
 }
 try {
-    void startTelegramBot(sessionManager).catch((error) => {
-        console.error('[telegram] failed to start Telegram bot:', error);
+    const client = await connectDiscord({
+        token: process.env.DISCORD_BOT_TOKEN,
+        registry,
+        ownerService,
+        rpg: rpgService,
+        ai: aiService,
+        dashboard: dashboardService,
+        guildId: process.env.DISCORD_GUILD_ID,
     });
+    registerMessageLogger(client, identityService, dispatcher, aiService, dashboardService);
+    dashboardService.setDiscordState?.('open');
 }
 catch (error) {
-    console.error('Failed to start Telegram bot:', error);
-}
-try {
-    await connectWhatsApp({ identityService, dispatcher, ai: aiService, dashboard: dashboardService });
-}
-catch (error) {
-    dashboardService.setWhatsAppState('close');
+    dashboardService.setDiscordState?.('close');
     console.error('Failed to start GG Bot:', error);
     process.exitCode = 1;
 }
