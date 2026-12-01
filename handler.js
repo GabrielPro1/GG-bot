@@ -1,8 +1,11 @@
 import { disabledAiView } from './lib/ai/ai.service.js';
 import { handleAiModeMessage } from './lib/ai/ai-mode.js';
+import { pendingDeposito, parseDepositInput, clearPending } from './lib/commands/deposit-pending.js';
 import { loadMenuImage } from './lib/commands/menu-images.js';
 import { renderSectionList } from './lib/commands/menu-text.js';
+import { buildCommandRows } from './lib/discord/components.js';
 import { textEmbed, errorEmbed } from './lib/discord/embed.js';
+import { formatError, formatResult } from './plugins/rpg/deposita.js';
 const TEXT_PREVIEW_MAX_LENGTH = 100;
 const MAX_AI_IMAGE_BYTES = 20_000_000;
 const AI_IMAGE_ERROR = '⚠️ Non è stato possibile scaricare l\'immagine. Riprova.';
@@ -120,7 +123,7 @@ export function registerMessageLogger(client, identityService, dispatcher, ai = 
             if (routed === 'ai')
                 return;
         }
-        await dispatcher.handle(text, {
+        const handled = await dispatcher.handle(text, {
             identity,
             remoteJid: message.channelId,
             sock: client,
@@ -155,10 +158,14 @@ export function registerMessageLogger(client, identityService, dispatcher, ai = 
                 await message.channel.send([options.text, ...lines].join('\n'));
             },
             sendButtons: async (options) => {
-                // Discord non supporta nativamente i quick-reply bottoni di WhatsApp.
-                // Invia il testo con le opzioni elencate.
-                const buttonLines = options.buttons.map((b, i) => `${i + 1}. ${b.displayText} (${b.id})`);
-                await message.channel.send([options.text, '', ...buttonLines].join('\n'));
+                const embed = textEmbed(options.text, {
+                    title: options.title,
+                    footer: options.footer,
+                });
+                await message.channel.send({
+                    embeds: [embed],
+                    components: buildCommandRows(options.buttons),
+                });
             },
             mentions: message.mentions.users.map((u) => ({
                 jid: u.id,
@@ -168,5 +175,26 @@ export function registerMessageLogger(client, identityService, dispatcher, ai = 
                 ? { jid: message.reference.messageId, identity: null }
                 : null,
         });
+        if (!handled && pendingDeposito.has(identity.userId)) {
+            const player = dispatcher.rpg.getOrCreatePlayer(identity.userId);
+            const money = player.walletCoins;
+            const parsed = parseDepositInput(text, money);
+            if (parsed.error) {
+                await message.channel.send({ embeds: [textEmbed(parsed.error)] });
+                return;
+            }
+            const deposito = parsed.amount;
+            if (deposito > money) {
+                await message.channel.send({ embeds: [textEmbed(formatError('𝐍𝐨𝐧 𝐡𝐚𝐢 𝐚𝐛𝐛𝐚𝐬𝐭𝐚𝐧𝐳𝐚 𝐜𝐨𝐢𝐧𝐬 𝐧𝐞𝐥 𝐩𝐨𝐫𝐭𝐚𝐟𝐨𝐠𝐥𝐢𝐨.'))] });
+                return;
+            }
+            const result = dispatcher.rpg.deposit(identity.userId, deposito);
+            if (!result.ok) {
+                await message.channel.send({ embeds: [textEmbed(formatError('⚠️ Quantità non valida.'))] });
+                return;
+            }
+            clearPending(identity.userId);
+            await message.channel.send({ embeds: [textEmbed(formatResult(deposito, result.walletCoins, result.bankCoins))] });
+        }
     });
 }

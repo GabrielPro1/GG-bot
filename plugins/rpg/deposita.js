@@ -65,12 +65,30 @@ function formatPending(money, bankCoins) {
 
 export { formatError, formatResult, formatPending };
 
+/** Bottoni: ogni id attiva il comando reale con l'importo scelto. */
+export function buildDepositButtons() {
+    return [
+        { displayText: '💸 25%', id: '/deposita 25%' },
+        { displayText: '💰 50%', id: '/deposita 50%' },
+        { displayText: '🤑 75%', id: '/deposita 75%' },
+        { displayText: '🏦 Tutto', id: '/deposita tutto' },
+    ];
+}
+
 export default {
     name: 'deposita',
     category: 'rpg',
     emoji: '🏦',
     description: 'Deposita monete in banca',
-    execute: async ({ args, identity, rpg, reply, sock, remoteJid }) => {
+    options: [
+        {
+            name: 'importo',
+            description: 'Importo, percentuale (es. 50%) o "tutto"',
+            type: 'string',
+            required: false,
+        },
+    ],
+    execute: async ({ args, identity, rpg, reply, sendButtons, remoteJid }) => {
         const userId = identity.userId;
         const player = rpg.getOrCreatePlayer(userId);
         const money = player.walletCoins;
@@ -101,9 +119,24 @@ export default {
             return;
         }
 
-        // Nessun argomento: mostra le opzioni e salva lo stato pending
+        // Nessun argomento: mostra le opzioni e salva lo stato pending.
         setPending(userId, { chat: remoteJid });
 
-        await reply(formatPending(money, player.bankCoins));
+        const text = formatPending(money, player.bankCoins);
+        if (typeof sendButtons === 'function') {
+            try {
+                await sendButtons({
+                    text,
+                    title: '🏦 DEPOSITA',
+                    footer: 'Scegli un importo o scrivilo in chat',
+                    buttons: buildDepositButtons(),
+                });
+                return;
+            }
+            catch (error) {
+                console.error('[deposita] interactive buttons failed, falling back to text:', error);
+            }
+        }
+        await reply(text);
     },
 };
