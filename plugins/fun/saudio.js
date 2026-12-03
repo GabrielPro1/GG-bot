@@ -1,7 +1,7 @@
 import { setPending } from '../../lib/commands/saudio-pending.js';
 
 export const SAUDIO_STICKER_PROMPT = [
-    '🔊 *SAUDIO*',
+    '🔊 *STICKER CON AUDIO*',
     '',
     'Inviami lo *sticker* che vuoi usare.',
     '',
