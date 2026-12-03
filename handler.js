@@ -3,6 +3,15 @@ import { disabledAiView } from './lib/ai/ai.service.js';
 import { handleAiModeMessage } from './lib/ai/ai-mode.js';
 import { loadMenuImage } from './lib/commands/menu-images.js';
 import { renderSectionList } from './lib/commands/menu-text.js';
+import { getPending as getSaudioPending, setPending as setSaudioPending, clearPending as clearSaudioPending } from './lib/commands/saudio-pending.js';
+import { sendAudioSticker, toOggOpus } from './lib/media/saudio.js';
+import {
+    SAUDIO_AUDIO_ERROR,
+    SAUDIO_AUDIO_PROMPT,
+    SAUDIO_CANCELLED,
+    SAUDIO_STICKER_ERROR,
+    SAUDIO_SUCCESS,
+} from './plugins/fun/saudio.js';
 const TEXT_PREVIEW_MAX_LENGTH = 100;
 const IGNORED_JID_SUFFIXES = ['@newsletter', '@broadcast'];
 /**
@@ -23,6 +32,12 @@ function isIgnoredMessage(message) {
 /** Limite superiore per i byte delle immagini inviate a Gemini (il limite dati inline è ~20MB). */
 const MAX_AI_IMAGE_BYTES = 20_000_000;
 const AI_IMAGE_ERROR = '⚠️ Non è stato possibile scaricare l\'immagine. Riprova.';
+/** Promemoria breve quando l'utente manda un messaggio mentre /saudio è in attesa. */
+function saudioReminder(step) {
+    return step === 'sticker'
+        ? '🔊 Inviami uno *sticker* per continuare (o scrivi "annulla").'
+        : '🔊 Inviami l\'*audio* da inserire nello sticker (o scrivi "annulla").';
+}
 function extractMentionedJids(message) {
     const mentionedJid = message?.extendedTextMessage?.contextInfo?.mentionedJid;
     return mentionedJid ?? [];
@@ -230,6 +245,51 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
             if (!identity)
                 return;
             const text = extractText(message.message);
+            const reply = (replyText) => sock.sendMessage(chatJid, { text: replyText }).then(() => undefined);
+            const saudioPending = getSaudioPending(identity.userId);
+            if (saudioPending?.chat === chatJid) {
+                const content = normalizeMessageContent(message.message);
+                if (saudioPending.step === 'sticker' && content?.stickerMessage) {
+                    try {
+                        const stickerBuffer = await downloadMediaMessage(message, 'buffer', {});
+                        if (!stickerBuffer || stickerBuffer.byteLength === 0) {
+                            throw new Error('sticker vuoto');
+                        }
+                        setSaudioPending(identity.userId, {
+                            chat: chatJid,
+                            step: 'audio',
+                            stickerBuffer,
+                        });
+                        await reply(SAUDIO_AUDIO_PROMPT);
+                    }
+                    catch (error) {
+                        console.error('[saudio] sticker download failed:', error instanceof Error ? error.message : error);
+                        await reply(SAUDIO_STICKER_ERROR);
+                    }
+                    return;
+                }
+                if (saudioPending.step === 'audio' && content?.audioMessage) {
+                    try {
+                        const audioBuffer = await downloadMediaMessage(message, 'buffer', {});
+                        if (!audioBuffer || audioBuffer.byteLength === 0) {
+                            throw new Error('audio vuoto');
+                        }
+                        const oggBuffer = await toOggOpus(audioBuffer);
+                        await sendAudioSticker(sock, chatJid, saudioPending.stickerBuffer, oggBuffer);
+                        clearSaudioPending(identity.userId);
+                        await reply(SAUDIO_SUCCESS);
+                    }
+                    catch (error) {
+                        console.error('[saudio] audio sticker failed:', error instanceof Error ? error.message : error);
+                        await reply(SAUDIO_AUDIO_ERROR);
+                    }
+                    return;
+                }
+                if (content?.stickerMessage || content?.audioMessage) {
+                    await reply(saudioReminder(saudioPending.step));
+                    return;
+                }
+            }
             const xpView = dispatcher?.rpg;
             if (text && typeof xpView?.awardChatXp === 'function') {
                 const xpResult = xpView.awardChatXp(identity.userId, text);
@@ -266,7 +326,7 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
             if (!text) {
                 return;
             }
-            await dispatcher
+            const handled = await dispatcher
                 .handle(text, {
                 identity,
                 sock,
@@ -449,6 +509,18 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                 mentions: resolveMentions(identityService, message.message),
                 quoted: resolveQuoted(identityService, message.message),
             });
+            if (!handled) {
+                const pendingSaudio = getSaudioPending(identity.userId);
+                if (pendingSaudio?.chat === chatJid) {
+                    const answer = text.trim().toLowerCase();
+                    if (answer === 'annulla' || answer === 'cancel') {
+                        clearSaudioPending(identity.userId);
+                        await reply(SAUDIO_CANCELLED);
+                        return;
+                    }
+                    await reply(saudioReminder(pendingSaudio.step));
+                }
+            }
         }
         catch (error) {
             console.error('Failed to process message:', error);
