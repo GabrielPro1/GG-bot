@@ -6,6 +6,7 @@ import { renderSectionList } from './lib/commands/menu-text.js';
 import { pendingDeposito, parseDepositInput, clearPending } from './lib/commands/deposit-pending.js';
 import { getPending as getSaudioPending, setPending as setSaudioPending, clearPending as clearSaudioPending } from './lib/commands/saudio-pending.js';
 import { sendAudioSticker, toOggOpus } from './lib/media/saudio.js';
+import { isIgnoredJid } from './lib/whatsapp/jid.js';
 import { formatError, formatResult } from './plugins/rpg/deposita.js';
 import {
     SAUDIO_AUDIO_ERROR,
@@ -15,18 +16,11 @@ import {
     SAUDIO_SUCCESS,
 } from './plugins/fun/saudio.js';
 const TEXT_PREVIEW_MAX_LENGTH = 100;
-const IGNORED_JID_SUFFIXES = ['@newsletter', '@broadcast'];
 /**
  * Canali (@newsletter), status e broadcast list non sono chat: il bot non deve
  * leggerli, contarne i messaggi né rispondere. Controlliamo tutti i JID della
  * chiave perché a volte il canale arriva in un campo alternativo.
  */
-function isIgnoredJid(jid) {
-    if (typeof jid !== 'string')
-        return false;
-    const normalized = jid.trim().toLowerCase();
-    return IGNORED_JID_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
-}
 function isIgnoredMessage(message) {
     const key = message?.key;
     return [key?.remoteJid, key?.remoteJidAlt, key?.participant, key?.participantAlt].some(isIgnoredJid);
