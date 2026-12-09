@@ -64,42 +64,43 @@ function captionPreview(caption) {
     return caption ? truncateText(caption) : undefined;
 }
 function summarizeMessage(message) {
-    if (!message)
+    const content = normalizeMessageContent(message);
+    if (!content)
         return { kind: 'empty' };
-    if (message.conversation)
-        return { kind: 'text', preview: truncateText(message.conversation) };
-    if (message.extendedTextMessage?.text) {
-        return { kind: 'text', preview: truncateText(message.extendedTextMessage.text) };
+    if (content.conversation)
+        return { kind: 'text', preview: truncateText(content.conversation) };
+    if (content.extendedTextMessage?.text) {
+        return { kind: 'text', preview: truncateText(content.extendedTextMessage.text) };
     }
-    if (message.imageMessage) {
-        return { kind: 'image', preview: captionPreview(message.imageMessage.caption) };
+    if (content.imageMessage) {
+        return { kind: 'image', preview: captionPreview(content.imageMessage.caption) };
     }
-    if (message.videoMessage) {
-        return { kind: 'video', preview: captionPreview(message.videoMessage.caption) };
+    if (content.videoMessage) {
+        return { kind: 'video', preview: captionPreview(content.videoMessage.caption) };
     }
-    if (message.documentMessage) {
-        return { kind: 'document', preview: captionPreview(message.documentMessage.caption) };
+    if (content.documentMessage) {
+        return { kind: 'document', preview: captionPreview(content.documentMessage.caption) };
     }
-    if (message.audioMessage)
+    if (content.audioMessage)
         return { kind: 'audio' };
-    if (message.stickerMessage)
+    if (content.stickerMessage)
         return { kind: 'sticker' };
-    if (message.contactMessage)
+    if (content.contactMessage)
         return { kind: 'contact' };
-    if (message.locationMessage)
+    if (content.locationMessage)
         return { kind: 'location' };
-    if (message.liveLocationMessage)
+    if (content.liveLocationMessage)
         return { kind: 'live-location' };
-    if (message.pollCreationMessage)
+    if (content.pollCreationMessage)
         return { kind: 'poll' };
-    if (message.reactionMessage)
+    if (content.reactionMessage)
         return { kind: 'reaction' };
-    if (message.listResponseMessage) {
-        const rowId = message.listResponseMessage.singleSelectReply?.selectedRowId;
+    if (content.listResponseMessage) {
+        const rowId = content.listResponseMessage.singleSelectReply?.selectedRowId;
         return { kind: 'list-response', preview: rowId ? truncateText(rowId) : undefined };
     }
-    if (message.interactiveResponseMessage) {
-        const paramsJson = message.interactiveResponseMessage.nativeFlowResponseMessage?.paramsJson;
+    if (content.interactiveResponseMessage) {
+        const paramsJson = content.interactiveResponseMessage.nativeFlowResponseMessage?.paramsJson;
         if (paramsJson) {
             try {
                 const params = JSON.parse(paramsJson);
@@ -112,13 +113,13 @@ function summarizeMessage(message) {
         }
         return { kind: 'interactive-response' };
     }
-    if (message.templateButtonReplyMessage?.selectedId) {
+    if (content.templateButtonReplyMessage?.selectedId) {
         return {
             kind: 'template-button-reply',
-            preview: truncateText(message.templateButtonReplyMessage.selectedId),
+            preview: truncateText(content.templateButtonReplyMessage.selectedId),
         };
     }
-    const firstSetKey = Object.keys(message).find((key) => message[key] != null);
+    const firstSetKey = Object.keys(content).find((key) => content[key] != null);
     return { kind: firstSetKey ?? 'unknown' };
 }
 function extractText(message) {
