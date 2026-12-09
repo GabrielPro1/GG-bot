@@ -49,7 +49,12 @@ function resolveMentions(identityService, message) {
     }));
 }
 function resolveQuoted(identityService, message) {
-    const contextInfo = message?.extendedTextMessage?.contextInfo;
+    const content = normalizeMessageContent(message);
+    const contextInfo = content?.extendedTextMessage?.contextInfo
+        ?? content?.imageMessage?.contextInfo
+        ?? content?.videoMessage?.contextInfo
+        ?? content?.documentMessage?.contextInfo
+        ?? content?.audioMessage?.contextInfo;
     if (!contextInfo)
         return null;
     const quotedJid = contextInfo.participant ?? contextInfo.remoteJid ?? null;
@@ -58,6 +63,8 @@ function resolveQuoted(identityService, message) {
     return {
         jid: quotedJid,
         identity: identityService.fromJid(quotedJid),
+        message: contextInfo.quotedMessage ?? null,
+        stanzaId: contextInfo.stanzaId ?? null,
     };
 }
 function truncateText(text) {
@@ -508,6 +515,9 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                 },
                 mentions: resolveMentions(identityService, message.message),
                 quoted: resolveQuoted(identityService, message.message),
+                senderJid: isJidGroup(chatJid) === true
+                    ? (message.key.participant ?? message.key.participantAlt ?? identity.pn ?? identity.lid ?? null)
+                    : chatJid,
             });
             if (!handled) {
                 const pendingSaudio = getSaudioPending(identity.userId);
