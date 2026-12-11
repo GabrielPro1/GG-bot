@@ -1,23 +1,43 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveBrowser } from '../lib/whatsapp/browser.js';
+import { hasRegisteredIdentity, resolveBrowser } from '../lib/whatsapp/browser.js';
+
+const WEB = ['Mac OS', 'Safari', '14.4.1'];
+const ANDROID = ['13', 'Android', ''];
 
 describe('WhatsApp browser selection', () => {
-    it('uses an Android companion when requested', () => {
-        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }), ['13', 'Android', '']);
+    it('uses a Web identity before registration', () => {
+        assert.deepEqual(resolveBrowser({}, { registered: false }), WEB);
     });
 
-    it('accepts the Android value case-insensitively and with spaces', () => {
-        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: '  Android  ' }), ['13', 'Android', '']);
+    it('never pairs as Android, even with WHATSAPP_BROWSER=android', () => {
+        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: false }), WEB);
     });
 
-    it('defaults to the appropriate browser', () => {
-        const browser = resolveBrowser({});
-        assert.equal(browser[1], 'GG Bot');
+    it('uses an Android identity after registration', () => {
+        assert.deepEqual(resolveBrowser({}, { registered: true }), ANDROID);
     });
 
-    it('keeps the appropriate browser for explicit web mode', () => {
-        const browser = resolveBrowser({ WHATSAPP_BROWSER: 'web' });
-        assert.equal(browser[1], 'GG Bot');
+    it('honours an explicit web override after registration', () => {
+        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: '  WEB  ' }, { registered: true }), WEB);
+    });
+
+    it('accepts an explicit android override after registration', () => {
+        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: true }), ANDROID);
+    });
+});
+
+describe('WhatsApp registration detection', () => {
+    it('treats creds.me as registered (QR pairing in rc14)', () => {
+        assert.equal(hasRegisteredIdentity({ registered: false, me: { id: '123@s.whatsapp.net' } }), true);
+    });
+
+    it('accepts creds.registered when present', () => {
+        assert.equal(hasRegisteredIdentity({ registered: true }), true);
+    });
+
+    it('is false for a fresh auth state', () => {
+        assert.equal(hasRegisteredIdentity({ registered: false }), false);
+        assert.equal(hasRegisteredIdentity(undefined), false);
     });
 });

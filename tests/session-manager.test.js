@@ -103,6 +103,21 @@ test('close on non-recoverable status (loggedOut) does not schedule reconnect', 
     assert.deepEqual(session.state, 'close');
     assert.deepEqual(session.reconnectAttempts, 0);
 });
+
+test('close on stream code 516 does not schedule reconnect', async () => {
+    const { factory } = makeStubFactory();
+    const manager = new SessionManager({ socketFactory: factory });
+    const session = await manager.createSession('u1');
+    getStub(manager, 'u1').ev.emit('connection.update', {
+        connection: 'close',
+        lastDisconnect: {
+            error: new Boom('stream error', { statusCode: 516 }),
+            date: new Date(),
+        },
+    });
+    assert.deepEqual(session.state, 'close');
+    assert.deepEqual(session.reconnectAttempts, 0);
+});
 test('closeSession removes the session and logs out its socket', async () => {
     const { factory } = makeStubFactory();
     const manager = new SessionManager({ socketFactory: factory });
