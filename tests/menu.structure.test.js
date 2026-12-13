@@ -85,7 +85,7 @@ async function callPlugin(path, registry, args = []) {
 const MENU = '../plugins/core/menu.js';
 const SEZIONE = '../plugins/core/sezione.js';
 
-describe('Menu native flow payload structure (Baileys 7.0.0-rc14)', () => {
+describe('Menu native flow payload structure (Baileys 7.2.1)', () => {
     it('serialises a single_select list with a header image and no carousel', () => {
         const msg = buildList({
             text: 'Seleziona una categoria',

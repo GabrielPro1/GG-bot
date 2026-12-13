@@ -28,7 +28,7 @@ describe('WhatsApp browser selection', () => {
 });
 
 describe('WhatsApp registration detection', () => {
-    it('treats creds.me as registered (QR pairing in rc14)', () => {
+    it('treats creds.me as registered (QR pairing in Baileys 7.x)', () => {
         assert.equal(hasRegisteredIdentity({ registered: false, me: { id: '123@s.whatsapp.net' } }), true);
     });
 
