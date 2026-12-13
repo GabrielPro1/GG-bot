@@ -10,8 +10,12 @@ describe('WhatsApp browser selection', () => {
         assert.deepEqual(resolveBrowser({}, { registered: false }), WEB);
     });
 
-    it('never pairs as Android, even with WHATSAPP_BROWSER=android', () => {
-        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: false }), WEB);
+    it('pairs as Android Phone before registration with WHATSAPP_BROWSER=android', () => {
+        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: '  ANDROID  ' }, { registered: false }), ANDROID_PHONE);
+    });
+
+    it('honours an explicit web override before registration', () => {
+        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'web' }, { registered: false }), WEB);
     });
 
     it('uses an Android Phone identity after registration', () => {
