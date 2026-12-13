@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { hasRegisteredIdentity, resolveBrowser } from '../lib/whatsapp/browser.js';
 
 const WEB = ['Mac OS', 'Safari', '14.4.1'];
-const ANDROID = ['13', 'Android', ''];
+const ANDROID_PHONE = ['Chrome', 'Android', '15'];
 
 describe('WhatsApp browser selection', () => {
     it('uses a Web identity before registration', () => {
@@ -14,8 +14,8 @@ describe('WhatsApp browser selection', () => {
         assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: false }), WEB);
     });
 
-    it('uses an Android identity after registration', () => {
-        assert.deepEqual(resolveBrowser({}, { registered: true }), ANDROID);
+    it('uses an Android Phone identity after registration', () => {
+        assert.deepEqual(resolveBrowser({}, { registered: true }), ANDROID_PHONE);
     });
 
     it('honours an explicit web override after registration', () => {
@@ -23,7 +23,7 @@ describe('WhatsApp browser selection', () => {
     });
 
     it('accepts an explicit android override after registration', () => {
-        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: true }), ANDROID);
+        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: true }), ANDROID_PHONE);
     });
 });
 
