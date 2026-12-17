@@ -24,9 +24,9 @@ describe('/negozio interactive buttons', () => {
         return new RpgService(new PlayerRepository(db));
     }
     describe('button generation', () => {
-        it('renders the normal text shop listing AND interactive quick-reply buttons', async () => {
+        it('renders the shop listing and interactive quick-reply buttons in a single message', async () => {
             const replies = [];
-            let sentButtons = false;
+            let captured = null;
             await negozioCommand.execute({
                 args: [],
                 identity: buyer,
@@ -34,16 +34,19 @@ describe('/negozio interactive buttons', () => {
                     replies.push(t);
                 },
                 sendList: async () => undefined,
-                sendButtons: async () => {
-                    sentButtons = true;
+                sendButtons: async (options) => {
+                    captured = options;
                 },
                 registry: {},
                 rpg: rpg(),
                 mentions: [],
                 quoted: null,
             });
-            assert.equal(sentButtons, true, 'sendButtons must be invoked to render the buttons');
-            assert.ok(replies.join('\n').includes('NEGOZIO RPG'), 'normal text shop must still be sent');
+            assert.ok(captured, 'sendButtons must be invoked to render the buttons');
+            assert.equal(replies.length, 0, 'must not send a separate text message');
+            assert.ok(captured.text.includes('NEGOZIO RPG'), 'shop listing must be in the same message');
+            assert.ok(captured.text.includes('POZIONE'), 'items must be listed in the same message');
+            assert.ok(captured.buttons.length > 0, 'buttons must be present');
         });
         it('generates a button for every purchasable item in the catalog', async () => {
             let captured = null;

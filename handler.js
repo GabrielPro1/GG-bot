@@ -434,50 +434,57 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     await sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') });
                 },
                 sendButtons: async (options) => {
-                    const buttonParamsJson = options.buttons
-                        .map((button) => ({
-                        name: 'quick_reply',
-                        buttonParamsJson: JSON.stringify({
-                            display_text: button.displayText,
-                            id: button.id,
-                        }),
-                    }))
-                        .map((button) => proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create(button));
-                    const interactiveMessage = proto.Message.InteractiveMessage.create({
-                        body: proto.Message.InteractiveMessage.Body.create({
-                            text: options.text,
-                        }),
-                        footer: proto.Message.InteractiveMessage.Footer.create({
-                            text: options.footer,
-                        }),
-                        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                            buttons: buttonParamsJson,
-                            messageParamsJson: '{}',
-                            messageVersion: 1,
-                        }),
-                    });
-                    const fullMsg = generateWAMessageFromContent(chatJid, { interactiveMessage }, { userJid: sock.user?.id ?? '' });
-                    const bizNode = {
-                        tag: 'biz',
-                        attrs: {},
-                        content: [
-                            {
-                                tag: 'interactive',
-                                attrs: { type: 'native_flow', v: '1' },
-                                content: [
-                                    { tag: 'native_flow', attrs: { v: '9', name: 'mixed' } },
-                                ],
-                            },
-                        ],
-                    };
-                    const botNode = { tag: 'bot', attrs: { biz_bot: '1' } };
-                    const additionalNodes = isJidGroup(chatJid)
-                        ? [bizNode]
-                        : [bizNode, botNode];
-                    await sock.relayMessage(chatJid, fullMsg.message, {
-                        messageId: fullMsg.key.id,
-                        additionalNodes,
-                    });
+                    try {
+                        const buttonParamsJson = options.buttons
+                            .map((button) => ({
+                            name: 'quick_reply',
+                            buttonParamsJson: JSON.stringify({
+                                display_text: button.displayText,
+                                id: button.id,
+                            }),
+                        }))
+                            .map((button) => proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create(button));
+                        const interactiveMessage = proto.Message.InteractiveMessage.create({
+                            body: proto.Message.InteractiveMessage.Body.create({
+                                text: options.text,
+                            }),
+                            footer: proto.Message.InteractiveMessage.Footer.create({
+                                text: options.footer,
+                            }),
+                            nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+                                buttons: buttonParamsJson,
+                                messageParamsJson: '{}',
+                                messageVersion: 1,
+                            }),
+                        });
+                        const fullMsg = generateWAMessageFromContent(chatJid, { interactiveMessage }, { userJid: sock.user?.id ?? '' });
+                        const bizNode = {
+                            tag: 'biz',
+                            attrs: {},
+                            content: [
+                                {
+                                    tag: 'interactive',
+                                    attrs: { type: 'native_flow', v: '1' },
+                                    content: [
+                                        { tag: 'native_flow', attrs: { v: '9', name: 'mixed' } },
+                                    ],
+                                },
+                            ],
+                        };
+                        const botNode = { tag: 'bot', attrs: { biz_bot: '1' } };
+                        const additionalNodes = isJidGroup(chatJid)
+                            ? [bizNode]
+                            : [bizNode, botNode];
+                        await sock.relayMessage(chatJid, fullMsg.message, {
+                            messageId: fullMsg.key.id,
+                            additionalNodes,
+                        });
+                    }
+                    catch (error) {
+                        console.error('[buttons] interactive send failed, falling back to text:', error);
+                        const lines = options.buttons.map((button) => `• ${button.displayText} — ${button.id}`);
+                        await sock.sendMessage(chatJid, { text: [options.text, '', ...lines].join('\n') });
+                    }
                 },
                 mentions: resolveMentions(identityService, message.message),
                 quoted: resolveQuoted(identityService, message.message),

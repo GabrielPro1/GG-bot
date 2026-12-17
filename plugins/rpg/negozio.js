@@ -32,24 +32,27 @@ export default {
                 `   🪙 ${item.price}`,
             ].join('\n');
         });
-        await reply([
+        const text = [
             '╭━━━━╮',
             '┃    🛒 NEGOZIO RPG    ┃',
             '╰━━━━╯',
             '',
             ...itemBlocks.flatMap((block, index) => (index === 0 ? [block] : ['', block])),
             '',
-            '💡 Acquista con:',
-            '   /acquista <oggetto>',
+            '💡 Puoi anche usare: /acquista <oggetto>',
             '',
             SIGNATURE,
-        ].join('\n'));
+        ].join('\n');
         const buyButtons = getAllItems().filter(isPurchasable).map(itemToBuyButton);
-        await sendButtons?.({
-            text: '🛒 Tocca un bottone per comprare un oggetto.',
-            title: '🛒 NEGOZIO RPG',
-            footer: 'Usa /negozio per aggiornare',
-            buttons: buyButtons,
-        });
+        if (sendButtons) {
+            await sendButtons({
+                text,
+                title: '🛒 NEGOZIO RPG',
+                footer: 'Tocca un bottone per comprare',
+                buttons: buyButtons,
+            });
+            return;
+        }
+        await reply(text);
     },
 };
