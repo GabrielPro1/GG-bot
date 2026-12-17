@@ -182,8 +182,8 @@ describe('Menu rides on one carousel with the biz node', () => {
     it('lists the commands of a section in the decorative font', async () => {
         await harness.send('/sezione rpg');
         const { text } = harness.texts[0];
-        assert.match(text, /🎮/);
-        assert.match(text, /𝐑𝐏𝐆/, 'the section name goes in the decorative font');
+        assert.match(text, /💰/);
+        assert.match(text, /𝐄𝐂𝐎𝐍𝐎𝐌𝐈𝐀/, 'the section name goes in the decorative font');
         assert.ok(text.includes('/𝐫𝐮𝐛𝐚'), `ruba missing from:\n${text}`);
         assert.ok(text.includes('/𝐮𝐬𝐨'), `uso missing from:\n${text}`);
         assert.ok(text.includes('⮕'), 'the bullets come from the menu style');
