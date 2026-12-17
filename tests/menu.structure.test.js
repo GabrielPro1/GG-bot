@@ -8,11 +8,7 @@ import { renderSectionList, toFancyFont } from '../lib/commands/menu-text.js';
 function buildList({ text, title, footer, buttonText, rows }) {
     return proto.Message.create({
         interactiveMessage: {
-            header: {
-                title,
-                hasMediaAttachment: true,
-                imageMessage: { url: 'https://example.invalid/menu.png' },
-            },
+            header: { title },
             body: { text },
             footer: { text: footer },
             nativeFlowMessage: {
@@ -86,7 +82,7 @@ const MENU = '../plugins/core/menu.js';
 const SEZIONE = '../plugins/core/sezione.js';
 
 describe('Menu native flow payload structure (Baileys 7.2.1)', () => {
-    it('serialises a single_select list with a header image and no carousel', () => {
+    it('serialises a single_select list without a header image and no carousel', () => {
         const msg = buildList({
             text: 'Seleziona una categoria',
             title: '✨ GG BOT — COMMAND CENTER ✨',
@@ -100,7 +96,7 @@ describe('Menu native flow payload structure (Baileys 7.2.1)', () => {
         assert.ok(im, 'message must contain interactiveMessage');
         assert.equal(im.carouselMessage ?? null, null, 'the menu must not be a carousel anymore');
         assert.ok(im.header, 'message must carry a header');
-        assert.equal(im.header.hasMediaAttachment, true);
+        assert.equal(Boolean(im.header.hasMediaAttachment), false);
         assert.equal(im.header.title, '✨ GG BOT — COMMAND CENTER ✨');
         assert.equal(im.body.text, 'Seleziona una categoria');
         assert.equal(im.footer.text, 'Usa /menu per aggiornare');
@@ -163,7 +159,7 @@ describe('/sezione lists the commands of one category', () => {
         assert.equal(lists.length, 1);
 
         const list = lists[0];
-        assert.equal(list.imageKey, 'rpg', 'the section must use its own header image');
+        assert.equal(list.imageKey, undefined);
         assert.equal(list.rows.length, 2);
         assert.deepEqual(
             list.rows.map((r) => r.rowId).sort(),

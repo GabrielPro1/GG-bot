@@ -30,7 +30,6 @@ export default {
             plain: true,
             title: section.title,
             footer: 'Usa /menu per scegliere un’altra categoria',
-            imageKey: section.key,
             rows: section.rows,
             emoji: section.emoji,
             label: section.label,

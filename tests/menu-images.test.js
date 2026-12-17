@@ -74,7 +74,7 @@ describe('Menu header images', () => {
         );
     });
 
-    it('uses the section image when a section is opened', async () => {
+    it('does not attach a section image when a section is opened', async () => {
         const sezione = (await import('../plugins/core/sezione.js')).default;
         let captured = null;
         await sezione.execute({
@@ -86,7 +86,7 @@ describe('Menu header images', () => {
                 captured = options;
             },
         });
-        assert.equal(captured.imageKey, 'rpg');
+        assert.equal(captured.imageKey, undefined);
     });
 
     it('ships one image file per menu category', async () => {
