@@ -1,6 +1,5 @@
 import { totalXpForLevel, xpRequiredForLevel } from '../../lib/rpg/rpg.service.js';
 
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const BAR_WIDTH = 10;
 
 function renderBar(current, max) {
@@ -21,9 +20,7 @@ export default {
         const totalXp = totalXpForLevel(player.level) + player.xp;
         const rank = rpg.getPlayerRank(identity.userId);
         await reply([
-            '╭━━━━╮',
-            '┃       🏅 XP GLOBAL       ┃',
-            '╰━━━━╯',
+            '🏅 XP GLOBAL',
             '',
             `⭐ Livello: ${player.level}`,
             `✨ XP: ${player.xp} / ${xpNeeded}`,
@@ -36,7 +33,6 @@ export default {
             '💬 Guadagni XP scrivendo in chat',
             '🎮 Le azioni RPG danno XP aggiuntivo',
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

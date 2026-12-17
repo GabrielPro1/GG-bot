@@ -1,8 +1,5 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const BOX_TITLE = [
-    '╭━━━━╮',
-    '┃   🔓 DISEQUIPAGGIA   ┃',
-    '╰━━━━╯',
+    '🔓 DISEQUIPAGGIA',
 ];
 function renderFailure(result) {
     switch (result.error) {
@@ -14,7 +11,6 @@ function renderFailure(result) {
                 '',
                 '💡 Controlla il /negozio e riprova!',
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'not_equippable':
             return [
@@ -22,7 +18,6 @@ function renderFailure(result) {
                 '',
                 `${result.item.emoji} ${result.item.name} non occupa uno slot di equipaggiamento.`,
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'not_equipped':
             return [
@@ -32,7 +27,6 @@ function renderFailure(result) {
                 '',
                 '🎒 Consulta il tuo /equipaggiamento.',
                 '',
-                SIGNATURE,
             ].join('\n');
     }
 }
@@ -53,7 +47,6 @@ export default {
                 '',
                 '💡 Consulta il tuo /equipaggiamento.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -70,7 +63,6 @@ export default {
             '',
             '🎒 L\'oggetto resta nel tuo inventario.',
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

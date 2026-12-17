@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 function renderProgressBar(progress, target) {
     const segments = 5;
     const filled = Math.min(segments, Math.floor((progress / target) * segments + 0.0001));
@@ -20,23 +19,18 @@ function renderMission(mission) {
 }
 function renderMissionsBox(missions) {
     return [
-        '╭━━━━╮',
-        '┃    📜 MISSIONI RPG    ┃',
-        '╰━━━━╯',
+        '📜 MISSIONI RPG',
         '',
         ...missions.flatMap((mission, index) => index === 0 ? renderMission(mission) : ['', ...renderMission(mission)]),
         '',
         '💡 Usa /missioni riscatta <id>',
         '',
-        SIGNATURE,
     ].join('\n');
 }
 function renderClaimResult(result) {
     if (result.ok) {
         return [
-            '╭━━━━╮',
-            '┃     🎉 RISCATTO     ┃',
-            '╰━━━━╯',
+            '🎉 RISCATTO',
             '',
             '✅ Missione completata!',
             '',
@@ -46,7 +40,6 @@ function renderClaimResult(result) {
             '',
             `👛 Wallet: 🪙 ${result.walletCoins}`,
             '',
-            SIGNATURE,
         ].join('\n');
     }
     const messages = {
@@ -72,13 +65,10 @@ function renderClaimResult(result) {
     };
     const lines = messages[result.reason] ?? ['❓ ERRORE', '❌ Operazione non riuscita.'];
     return [
-        '╭━━━━╮',
-        `┃   ${lines[0]}   ┃`,
-        '╰━━━━╯',
+        `${lines[0]}`,
         '',
         ...lines.slice(1),
         '',
-        SIGNATURE,
     ].join('\n');
 }
 export default {
@@ -91,15 +81,12 @@ export default {
             const missionId = args.slice(1).join(' ').trim();
             if (!missionId) {
                 await reply([
-                    '╭━━━━╮',
-                    '┃     📜 MISSIONI RPG     ┃',
-                    '╰━━━━╯',
+                    '📜 MISSIONI RPG',
                     '',
                     '⚠️ Devi indicare la missione da riscattare.',
                     '',
                     'Uso: /missioni riscatta <id>',
                     '',
-                    SIGNATURE,
                 ].join('\n'));
                 return;
             }

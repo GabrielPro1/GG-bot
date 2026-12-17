@@ -1,9 +1,6 @@
 import { resolveTargetUser } from '../../lib/target.js';
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const USAGE = [
-    '╭━━━━╮',
-    '┃       🥷 RAPINA       ┃',
-    '╰━━━━╯',
+    '🥷 RAPINA',
     '',
     '⚠️ Devi indicare una vittima.',
     '',
@@ -13,7 +10,6 @@ const USAGE = [
     '   • menzionandolo  (vince se presente)',
     '   • rispondendo a un suo messaggio',
     '',
-    SIGNATURE,
 ].join('\n');
 function formatCooldown(ms) {
     const totalSeconds = Math.ceil(ms / 1000);
@@ -25,22 +21,17 @@ function formatCooldown(ms) {
 }
 function renderVictimError(title, message) {
     return [
-        '╭━━━━╮',
-        `┃   ${title}   ┃`,
-        '╰━━━━╯',
+        `${title}`,
         '',
         message,
         '',
-        SIGNATURE,
     ];
 }
 function renderRobResult(result, victimDisplay) {
     switch (result.outcome) {
         case 'success':
             return [
-                '╭━━━━╮',
-                '┃       🥷 RAPINA       ┃',
-                '╰━━━━╯',
+                '🥷 RAPINA',
                 '',
                 `🎯 Vittima: ${victimDisplay}`,
                 '',
@@ -51,13 +42,10 @@ function renderRobResult(result, victimDisplay) {
                 '',
                 `⏳ Prossima rapina tra: ${formatCooldown(result.cooldownMs)}`,
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'jailed':
             return [
-                '╭━━━━╮',
-                '┃      🚔 ARRESTATO      ┃',
-                '╰━━━━╯',
+                '🚔 ARRESTATO',
                 '',
                 `🎯 Vittima: ${victimDisplay}`,
                 '',
@@ -69,7 +57,6 @@ function renderRobResult(result, victimDisplay) {
                 '',
                 '🚫 Non puoi effettuare altre rapine fino alla scarcerazione.',
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'cooldown':
             return renderVictimError('⏳ ASPETTA', result.jailed

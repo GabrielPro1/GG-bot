@@ -1,6 +1,5 @@
 import { randomInt } from 'node:crypto';
 
-const SIGNATURE = '╰━━━━━━━━ ✨ GG BOT ✨ ━━━━━━━━╯';
 const JOKES = [
     'Perché i programmatori preferiscono il buio? Perché la luce attira i bug.',
     'Cosa dice un byte timido quando incontra un altro byte? «Scusa, mi sono appena... bit.»',
@@ -23,6 +22,6 @@ export default {
     description: 'Racconta una barzelletta a caso',
     execute: async ({ reply }) => {
         const joke = JOKES[randomInt(JOKES.length)];
-        await reply(['😂 *BARZELLETTA*', '', joke, '', SIGNATURE].join('\n'));
+        await reply(['😂 *BARZELLETTA*', '', joke].join('\n'));
     },
 };

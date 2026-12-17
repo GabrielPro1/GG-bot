@@ -9,27 +9,21 @@ import {
 // - Box errore: 13 travi
 // - Box risultato: 19 travi
 // - Box pending: 17 travi
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 
 function formatError(message) {
     return [
-        '╭━━╮',
-        '┃ 🏦 DEPOSITA ┃',
-        '╰━━╯',
+        '🏦 DEPOSITA',
         '',
         '❌ Deposito non riuscito.',
         '',
         message,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 
 function formatResult(deposito, walletCoins, bankCoins) {
     return [
-        '╭━━━━╮',
-        '┃ 🏦 DEPOSITA   ┃',
-        '╰━━━━╯',
+        '🏦 DEPOSITA',
         '',
         '✅ Deposito riuscito!',
         '',
@@ -39,16 +33,13 @@ function formatResult(deposito, walletCoins, bankCoins) {
         '',
         '🛡️ Le monete in banca sono al sicuro.',
         '',
-        SIGNATURE,
     ].join('\n');
 }
 
 function formatPending(money, bankCoins) {
     const totale = money + bankCoins;
     return [
-        '╭━━━━╮',
-        '┃ 🏦 DEPOSITA ┃',
-        '╰━━━━╯',
+        '🏦 DEPOSITA',
         '',
         '𝐐𝐮𝐚𝐧𝐭𝐢 𝐜𝐨𝐢𝐧𝐬 𝐯𝐮𝐨𝐢 𝐝𝐞𝐩𝐨𝐬𝐢𝐭𝐚𝐫𝐞?',
         '',
@@ -59,7 +50,6 @@ function formatPending(money, bankCoins) {
         '𝟏. 25%   𝟐. 50%   𝟑. 75%   𝟒. Tutto',
         '𝐒𝐜𝐫𝐢𝐯𝐢 𝐥\'𝐢𝐦𝐩𝐨𝐫𝐭𝐨 𝐨 𝐢𝐥 𝐧𝐮𝐦𝐞𝐫𝐨.',
         '',
-        SIGNATURE,
     ].join('\n');
 }
 

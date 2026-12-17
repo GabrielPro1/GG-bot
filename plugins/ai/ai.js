@@ -1,11 +1,8 @@
-const SIGNATURE = '╰━━━━━━━━ ✨ GG BOT ✨ ━━━━━━━━╯';
 const NOT_CONFIGURED = '⚠️ Il servizio AI non è configurato.';
 const CHAT_NOT_FOUND = '❌ Chat AI non trovata.';
 const PROVIDER_ERROR = '⚠️ Si è verificato un errore durante la richiesta all\'AI. Riprova tra poco.';
 const USAGE = [
-    '╭━━━━━━━━━━━━━╮',
-    '┃    🤖 AI    ┃',
-    '╰━━━━━━━━━━━━━╯',
+    '🤖 AI',
     '',
     '⚠️ Usa:',
     '',
@@ -15,7 +12,6 @@ const USAGE = [
     '/ai elimina chat <id>',
     '/esci chat       → esce da AI mode',
     '',
-    SIGNATURE,
 ].join('\n');
 function parseChatId(raw) {
     if (raw === undefined || raw.length === 0)
@@ -28,7 +24,7 @@ function parseChatId(raw) {
     return value;
 }
 function renderBox(title, lines) {
-    return ['╭━━━━━━━━━━━━━╮', `┃   ${title}   ┃`, '╰━━━━━━━━━━━━━╯', '', ...lines, '', SIGNATURE].join('\n');
+    return [`${title}`, '', ...lines, ''].join('\n');
 }
 export default {
     name: 'ai',

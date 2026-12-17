@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const COOLDOWN_MS = 5 * 60 * 1000;
 const MIN_REWARD = 40;
 const MAX_REWARD = 140;
@@ -36,15 +35,12 @@ export default {
         const readyAt = cooldowns.get(identity.userId) ?? 0;
         if (now < readyAt) {
             await reply([
-                '╭━━━━╮',
-                '┃       💼 LAVORO       ┃',
-                '╰━━━━╯',
+                '💼 LAVORO',
                 '',
                 '⏳ Sei stanco, riposati un attimo.',
                 '',
                 `Puoi lavorare di nuovo tra: ${formatCooldown(readyAt - now)}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -56,9 +52,7 @@ export default {
         cooldowns.set(identity.userId, now + COOLDOWN_MS);
 
         await reply([
-            '╭━━━━╮',
-            '┃       💼 LAVORO       ┃',
-            '╰━━━━╯',
+            '💼 LAVORO',
             '',
             `${job.emoji} ${job.text}`,
             '',
@@ -67,7 +61,6 @@ export default {
             '',
             `⏳ Prossimo lavoro tra: ${formatCooldown(COOLDOWN_MS)}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

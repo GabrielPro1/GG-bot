@@ -85,10 +85,10 @@ describe('fun commands', () => {
         assert.match(output, /💬 /);
     });
 
-    it('tells a joke with the bot signature', async () => {
+    it('tells a joke', async () => {
         const output = await run(barzelletta);
         assert.match(output, /😂 \*BARZELLETTA\*/);
-        assert.match(output, /GG BOT/);
+        assert.ok(output.split('\n').some((line) => line.trim() && !line.includes('BARZELLETTA')), 'should include a joke line');
     });
 
     it('addresses an explicit name or a mentioned user in compliments', async () => {

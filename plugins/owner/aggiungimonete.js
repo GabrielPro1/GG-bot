@@ -1,9 +1,6 @@
 import { resolveTargetUser } from '../../lib/target.js';
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const USAGE = [
-    '╭━━━━╮',
-    '┃👑 AGGIUNGI MONETE ┃',
-    '╰━━━━╯',
+    '👑 AGGIUNGI MONETE',
     '',
     '⚠️ Usa:',
     '',
@@ -13,17 +10,13 @@ const USAGE = [
     '   • menzionandolo  (vince se presente)',
     '   • rispondendo a un suo messaggio',
     '',
-    SIGNATURE,
 ].join('\n');
 function renderError(title, message) {
     return [
-        '╭━━━╮',
-        `┃   ${title}   ┃`,
-        '╰━━━╯',
+        `${title}`,
         '',
         message,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 function parseAmount(raw) {
@@ -68,16 +61,13 @@ export default {
         const wallet = rpg.getWalletBalance(targetIdentity.userId);
         const display = `@${targetIdentity.username ?? targetIdentity.lid ?? targetIdentity.pn ?? 'giocatore'}`;
         await reply([
-            '╭━━━━━╮',
-            '┃  👑 MONETE AGGIUNTE   ┃',
-            '╰━━━━━╯',
+            '👑 MONETE AGGIUNTE',
             '',
             `🎯 ${display}`,
             `🪙 +${amount} monete`,
             '',
             `👛 Saldo: 🪙 ${wallet}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

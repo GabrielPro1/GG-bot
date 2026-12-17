@@ -1,6 +1,5 @@
 import { getAllItems } from '../../lib/rpg/items/catalog.js';
 import { getRarityInfo } from '../../lib/rpg/items/rarity.js';
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 export default {
     name: 'inventario',
     category: 'rpg',
@@ -22,27 +21,21 @@ export default {
         });
         if (ownedEntries.length === 0) {
             await reply([
-                '╭━━━━╮',
-                '┃    🎒 INVENTARIO    ┃',
-                '╰━━━━╯',
+                '🎒 INVENTARIO',
                 '',
                 '📦 Il tuo inventario è vuoto.',
                 '',
                 '🛒 Visita /negozio per acquistare',
                 '   nuovi oggetti!',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
         await reply([
-            '╭━━━━╮',
-            '┃    🎒 INVENTARIO    ┃',
-            '╰━━━━╯',
+            '🎒 INVENTARIO',
             '',
             ...ownedEntries.flatMap((entry, index) => (index === 0 ? [entry] : ['', entry])),
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

@@ -1,6 +1,5 @@
 import { formatBytes, formatCount, formatDuration, formatPercent } from '../../lib/dashboard/format.js';
 
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 
 function whatsappLabel(state) {
     if (state === 'open')
@@ -39,13 +38,10 @@ function webLines(web) {
 
 function renderError(message) {
     return [
-        '╭━━━━━━╮',
-        '┃    👑 DASHBOARD OWNER     ┃',
-        '╰━━━━━━╯',
+        '👑 DASHBOARD OWNER',
         '',
         message,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 
@@ -80,9 +76,7 @@ export default {
         const cpu = snapshot.cpu;
 
         const lines = [
-            '╭━━━━━━╮',
-            '┃    👑 DASHBOARD OWNER     ┃',
-            '╰━━━━━━╯',
+            '👑 DASHBOARD OWNER',
             '',
             '🤖 *BOT*',
             `⏱️ Uptime: ${formatDuration(bot.uptimeSeconds)}`,
@@ -122,7 +116,6 @@ export default {
             '',
             '💡 Usa /dashboard per aggiornare',
             '',
-            SIGNATURE,
         );
 
         await reply(lines.join('\n'));

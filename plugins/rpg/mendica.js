@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const COOLDOWN_MS = 2 * 60 * 1000;
 const MIN_REWARD = 5;
 const MAX_REWARD = 60;
@@ -26,15 +25,12 @@ export default {
         const readyAt = cooldowns.get(identity.userId) ?? 0;
         if (now < readyAt) {
             await reply([
-                '╭━━━━╮',
-                '┃      🙏 MENDICA      ┃',
-                '╰━━━━╯',
+                '🙏 MENDICA',
                 '',
                 '⏳ Hai già chiesto l\'elemosina poco fa.',
                 '',
                 `Riprova tra: ${formatCooldown(readyAt - now)}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -53,9 +49,7 @@ export default {
         const line = lines[randomInt(0, lines.length - 1)];
 
         await reply([
-            '╭━━━━╮',
-            '┃      🙏 MENDICA      ┃',
-            '╰━━━━╯',
+            '🙏 MENDICA',
             '',
             line,
             '',
@@ -64,7 +58,6 @@ export default {
             '',
             `⏳ Prossima volta tra: ${formatCooldown(COOLDOWN_MS)}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

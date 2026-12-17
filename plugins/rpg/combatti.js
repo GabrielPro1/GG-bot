@@ -1,6 +1,5 @@
 import { findItemById } from '../../lib/rpg/items/catalog.js';
 import { getRarityInfo } from '../../lib/rpg/items/rarity.js';
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 function formatLootLine(entry) {
     const item = findItemById(entry.itemId);
     if (!item) {
@@ -29,13 +28,10 @@ function formatCooldown(ms) {
 }
 function renderError(title, message) {
     return [
-        '╭━━━━╮',
-        `┃   ${title}   ┃`,
-        '╰━━━━╯',
+        `${title}`,
         '',
         message,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 const FAILURE_RENDERERS = {
@@ -56,9 +52,7 @@ const FAILURE_RENDERERS = {
 };
 function renderCombatOutcome(result) {
     const header = [
-        '╭━━━━╮',
-        '┃     ⚔️ COMBATTI PvE     ┃',
-        '╰━━━━╯',
+        '⚔️ COMBATTI PvE',
         '',
         `${result.monsterEmoji} Hai incontrato:`,
         `   ${result.monsterName}`,
@@ -87,7 +81,6 @@ function renderCombatOutcome(result) {
             '',
             `⏳ Prossimo combattimento tra: ${formatCooldown(result.cooldownUntil - Date.now())}`,
             '',
-            SIGNATURE,
         ].join('\n');
     }
     return [
@@ -103,7 +96,6 @@ function renderCombatOutcome(result) {
         '',
         `⏳ Prossimo combattimento tra: ${formatCooldown(result.cooldownUntil - Date.now())}`,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 export default {

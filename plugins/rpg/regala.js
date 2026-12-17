@@ -1,6 +1,5 @@
 import { resolveTargetUser } from '../../lib/target.js';
 
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 
 function parseAmount(raw) {
     if (raw === undefined || raw.length === 0) return null;
@@ -26,14 +25,11 @@ export default {
 
         if (amount === null || !target) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎁 REGALA       ┃',
-                '╰━━━━╯',
+                '🎁 REGALA',
                 '',
                 'Uso: /regala <importo> @utente',
                 'Oppure rispondi a un messaggio: /regala <importo>',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -41,39 +37,30 @@ export default {
         const targetIdentity = target.identity;
         if (!targetIdentity) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎁 REGALA       ┃',
-                '╰━━━━╯',
+                '🎁 REGALA',
                 '',
                 '❌ Non riesco a identificare il destinatario.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
 
         if (targetIdentity.userId === identity.userId) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎁 REGALA       ┃',
-                '╰━━━━╯',
+                '🎁 REGALA',
                 '',
                 '😅 Non puoi regalare monete a te stesso.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
 
         if (!rpg.getPlayer(targetIdentity.userId)) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎁 REGALA       ┃',
-                '╰━━━━╯',
+                '🎁 REGALA',
                 '',
                 '❌ Questo giocatore non ha ancora un profilo RPG.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -82,15 +69,12 @@ export default {
         if (!spent.ok) {
             const wallet = rpg.getWalletBalance(identity.userId);
             await reply([
-                '╭━━━━╮',
-                '┃       🎁 REGALA       ┃',
-                '╰━━━━╯',
+                '🎁 REGALA',
                 '',
                 '❌ Non hai abbastanza monete nel portafoglio.',
                 '',
                 `👛 Portafoglio: 🪙 ${wallet}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -99,16 +83,13 @@ export default {
         const senderWallet = rpg.getWalletBalance(identity.userId);
 
         await reply([
-            '╭━━━━╮',
-            '┃       🎁 REGALA       ┃',
-            '╰━━━━╯',
+            '🎁 REGALA',
             '',
             `🎯 Destinatario: ${displayName(targetIdentity)}`,
             `🪙 Importo: ${amount}`,
             '',
             `👛 Il tuo portafoglio: 🪙 ${senderWallet}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

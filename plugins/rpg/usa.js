@@ -1,8 +1,5 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const BOX_TITLE = [
-    '╭━━━━╮',
-    '┃        🧪 USA         ┃',
-    '╰━━━━╯',
+    '🧪 USA',
 ];
 function renderFailure(result) {
     switch (result.error) {
@@ -14,20 +11,20 @@ function renderFailure(result) {
                 '',
                 '💡 Controlla il /negozio e riprova!',
                 '',
-                SIGNATURE,
             ].join('\n');
-        case 'not_consumable':
-            return [
+        case 'not_consumable': {
+            const lines = [
                 ...BOX_TITLE,
                 '',
                 `${result.item.emoji} ${result.item.name} non è utilizzabile direttamente.`,
                 '',
-                result.item.type === 'weapon' || result.item.type === 'armor' || result.item.type === 'accessory'
-                    ? `💡 Se lo possiedi puoi equipaggiarlo con:\n\n/equipaggia ${result.item.id}`
-                    : SIGNATURE,
-                '',
-                SIGNATURE,
-            ].join('\n');
+            ];
+            if (result.item.type === 'weapon' || result.item.type === 'armor' || result.item.type === 'accessory') {
+                lines.push(`💡 Se lo possiedi puoi equipaggiarlo con:\n\n/equipaggia ${result.item.id}`);
+                lines.push('');
+            }
+            return lines.join('\n');
+        }
         case 'not_in_inventory':
             return [
                 ...BOX_TITLE,
@@ -38,7 +35,6 @@ function renderFailure(result) {
                 '',
                 '/negozio',
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'energy_full':
             return [
@@ -48,7 +44,6 @@ function renderFailure(result) {
                 '',
                 `${result.item.emoji} ${result.item.name} non è stata consumata.`,
                 '',
-                SIGNATURE,
             ].join('\n');
     }
 }
@@ -69,7 +64,6 @@ export default {
                 '',
                 '💡 Consulta il /negozio per gli oggetti disponibili.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -87,7 +81,6 @@ export default {
             `❤️ Energia: ${result.energy} / ${result.maxEnergy}`,
             `🎒 Rimasti: ×${result.remainingQuantity}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

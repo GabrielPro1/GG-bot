@@ -1,8 +1,5 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const BOX_TITLE = [
-    '╭━━━━╮',
-    '┃     ⚔️ EQUIPAGGIA     ┃',
-    '╰━━━━╯',
+    '⚔️ EQUIPAGGIA',
 ];
 function renderFailure(result) {
     switch (result.error) {
@@ -14,7 +11,6 @@ function renderFailure(result) {
                 '',
                 '💡 Controlla il /negozio e riprova!',
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'not_equippable':
             return [
@@ -26,7 +22,6 @@ function renderFailure(result) {
                 '',
                 `/usa ${result.item.id}`,
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'not_in_inventory':
             return [
@@ -38,7 +33,6 @@ function renderFailure(result) {
                 '',
                 '/negozio',
                 '',
-                SIGNATURE,
             ].join('\n');
         case 'already_equipped':
             return [
@@ -46,7 +40,6 @@ function renderFailure(result) {
                 '',
                 `${result.item.emoji} Hai già questo oggetto equipaggiato (${result.item.name}).`,
                 '',
-                SIGNATURE,
             ].join('\n');
     }
 }
@@ -67,7 +60,6 @@ export default {
                 '',
                 '💡 Consulta il /negozio per gli oggetti disponibili.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -83,7 +75,6 @@ export default {
             `   ${result.item.emoji} ${result.item.name}`,
             result.item.effectDescription ? `   ${result.item.effectEmoji ?? ''} ${result.item.effectDescription}` : '',
             '',
-            SIGNATURE,
         ].filter((line) => line !== '').join('\n'));
     },
 };

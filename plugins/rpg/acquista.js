@@ -1,8 +1,5 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const BOX_TITLE = [
-    '╭━━━━╮',
-    '┃      🛍️ ACQUISTO      ┃',
-    '╰━━━━╯',
+    '🛍️ ACQUISTO',
 ];
 function renderFailure(result) {
     if (result.error === 'unknown_item') {
@@ -13,7 +10,6 @@ function renderFailure(result) {
             '',
             '💡 Controlla il /negozio e riprova!',
             '',
-            SIGNATURE,
         ].join('\n');
     }
     if (result.error === 'insufficient_wallet') {
@@ -30,7 +26,6 @@ function renderFailure(result) {
             '💡 Usa /preleva per portare',
             '   denaro dalla banca al wallet.',
             '',
-            SIGNATURE,
         ].join('\n');
     }
     return [
@@ -38,7 +33,6 @@ function renderFailure(result) {
         '',
         '⚠️ Acquisto non disponibile, riprova.',
         '',
-        SIGNATURE,
     ].join('\n');
 }
 export default {
@@ -58,7 +52,6 @@ export default {
                 '',
                 '💡 Consulta il /negozio per gli oggetti disponibili.',
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -78,7 +71,6 @@ export default {
             `🪙 Spesa: ${result.item.price}`,
             `💰 Wallet: 🪙 ${result.walletCoins}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

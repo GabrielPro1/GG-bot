@@ -1,9 +1,6 @@
 import { resolveTargetUser } from '../../lib/target.js';
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const USAGE = [
-    '╭━━━━╮',
-    '┃      ⚔️ DUELLO PvP      ┃',
-    '╰━━━━╯',
+    '⚔️ DUELLO PvP',
     '',
     '⚠️ Devi indicare un avversario:',
     '',
@@ -15,7 +12,6 @@ const USAGE = [
     '   • menzionandolo  (vince se presente)',
     '   • rispondendo a un suo messaggio',
     '',
-    SIGNATURE,
 ].join('\n');
 function formatCooldown(ms) {
     const totalSeconds = Math.ceil(ms / 1000);
@@ -27,13 +23,10 @@ function formatCooldown(ms) {
 }
 function renderError(title, message) {
     return [
-        '╭━━━━╮',
-        `┃   ${title}   ┃`,
-        '╰━━━━╯',
+        `${title}`,
         '',
         message,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 const FAILURE_RENDERERS = {
@@ -71,9 +64,7 @@ function renderCombatOutcome(result, attackerDisplay, defenderDisplay) {
         ? ['💥 Colpo critico!', '']
         : [];
     return [
-        '╭━━━━╮',
-        '┃      ⚔️ DUELLO PvP      ┃',
-        '╰━━━━╯',
+        '⚔️ DUELLO PvP',
         '',
         outcomeTitle,
         '',
@@ -93,7 +84,6 @@ function renderCombatOutcome(result, attackerDisplay, defenderDisplay) {
         '',
         `⏳ Prossimo duello tra: ${formatCooldown(result.cooldownUntil - Date.now())}`,
         '',
-        SIGNATURE,
     ].join('\n');
 }
 function stripMentionPrefix(display) {

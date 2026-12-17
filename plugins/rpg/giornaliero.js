@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 function formatRemainingTime(ms) {
     if (ms < 60_000)
         return 'meno di 1m';
@@ -16,9 +15,7 @@ export default {
         const result = rpg.claimDaily(identity.userId);
         if (!result.claimed) {
             await reply([
-                '╭━━━━╮',
-                '┃    ⏰ GIORNALIERO    ┃',
-                '╰━━━━╯',
+                '⏰ GIORNALIERO',
                 '',
                 '😴 Hai già riscosso la ricompensa',
                 '   di oggi!',
@@ -26,15 +23,12 @@ export default {
                 '⏳ Potrai ritirarla di nuovo tra:',
                 `   ${formatRemainingTime(result.remainingMs)}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
         await reply([
-            '╭━━━━╮',
-            '┃     🎁 RICOMPENSA     ┃',
-            '┃       GIORNALIERA       ┃',
-            '╰━━━━╯',
+            '🎁 RICOMPENSA',
+            'GIORNALIERA',
             '',
             '🎉 Ricompensa riscattata!',
             '',
@@ -44,7 +38,6 @@ export default {
             '⏰ Torna domani per ritirarla',
             '   di nuovo!',
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

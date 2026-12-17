@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const MIN_BET = 10;
 const MAX_BET = 2000;
 const SYMBOLS = ['🍒', '🍋', '🍇', '🔔', '💎', '7️⃣'];
@@ -31,26 +30,20 @@ export default {
         const amount = parseAmount(args[0]);
         if (amount === null) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎰 SLOT       ┃',
-                '╰━━━━╯',
+                '🎰 SLOT',
                 '',
                 'Uso: /slot <importo>',
                 `Minimo: 🪙 ${MIN_BET} • Massimo: 🪙 ${MAX_BET}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
         if (amount < MIN_BET || amount > MAX_BET) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎰 SLOT       ┃',
-                '╰━━━━╯',
+                '🎰 SLOT',
                 '',
                 `⚠️ L'importo deve essere tra 🪙 ${MIN_BET} e 🪙 ${MAX_BET}.`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -59,15 +52,12 @@ export default {
         if (!spent.ok) {
             const wallet = rpg.getWalletBalance(identity.userId);
             await reply([
-                '╭━━━━╮',
-                '┃       🎰 SLOT       ┃',
-                '╰━━━━╯',
+                '🎰 SLOT',
                 '',
                 '❌ Non hai abbastanza monete nel portafoglio.',
                 '',
                 `👛 Portafoglio: 🪙 ${wallet}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -87,9 +77,7 @@ export default {
             : '❌ Nessuna combinazione. Ritenta!';
 
         await reply([
-            '╭━━━━╮',
-            '┃       🎰 SLOT       ┃',
-            '╰━━━━╯',
+            '🎰 SLOT',
             '',
             `│ ${a} │ ${b} │ ${c} │`,
             '',
@@ -97,7 +85,6 @@ export default {
             `🪙 Puntata: ${amount}`,
             `👛 Portafoglio: 🪙 ${wallet}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

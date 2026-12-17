@@ -27,10 +27,10 @@ describe('Section text list', () => {
     it('spends one line on the header and one on the footer', () => {
         const text = renderSectionList({ emoji: '🎮', label: 'RPG', rows: rowsOf(['ruba', 'uso']), footer: 'Usa /menu' });
         const lines = text.split('\n');
-        assert.equal(lines[0], `┃ 🎮 𝐌𝐄𝐍𝐔 𝐑𝐏𝐆 ${toFancyFont('2 comandi disponibili')}`);
-        assert.equal(lines[1], `┃ ${'⮕'} ${toFancyFont('/ruba')}`);
-        assert.equal(lines[2], `┃ ${'⮕'} ${toFancyFont('/uso')}`);
-        assert.equal(lines[3], '┃ 💡 Usa /menu');
+        assert.equal(lines[0], `🎮 𝐌𝐄𝐍𝐔 𝐑𝐏𝐆 ${toFancyFont('2 comandi disponibili')}`);
+        assert.equal(lines[1], `${'⮕'} ${toFancyFont('/ruba')}`);
+        assert.equal(lines[2], `${'⮕'} ${toFancyFont('/uso')}`);
+        assert.equal(lines[3], '💡 Usa /menu');
         assert.equal(lines.length, 4, 'header, two rows and the footer, nothing else');
     });
 
@@ -40,13 +40,13 @@ describe('Section text list', () => {
             label: 'RPG',
             rows: rowsOf(['acquista', 'deposita']),
         });
-        assert.ok(text.includes('┃ ⮕ /𝐚𝐜𝐪𝐮𝐢𝐬𝐭𝐚'), text);
-        assert.ok(text.includes('┃ ⮕ /𝐝𝐞𝐩𝐨𝐬𝐢𝐭𝐚'), text);
+        assert.ok(text.includes('⮕ /𝐚𝐜𝐪𝐮𝐢𝐬𝐭𝐚'), text);
+        assert.ok(text.includes('⮕ /𝐝𝐞𝐩𝐨𝐬𝐢𝐭𝐚'), text);
     });
 
     it('keeps the footer hint outside the decorative font so it stays typable', () => {
         const text = renderSectionList({ emoji: '🎮', label: 'RPG', rows: rowsOf(['ruba']), footer: 'Usa /menu' });
-        assert.ok(text.includes('┃ 💡 Usa /menu'), text);
+        assert.ok(text.includes('💡 Usa /menu'), text);
     });
 
     it('omits the footer line when there is no footer', () => {

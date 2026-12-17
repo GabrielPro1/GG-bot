@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const COOLDOWN_MS = 5 * 60 * 1000;
 const cooldowns = new Map();
 
@@ -32,15 +31,12 @@ export default {
         const readyAt = cooldowns.get(identity.userId) ?? 0;
         if (now < readyAt) {
             await reply([
-                '╭━━━━╮',
-                '┃      ⛏️ MINIERA      ┃',
-                '╰━━━━╯',
+                '⛏️ MINIERA',
                 '',
                 '⏳ Il piccone è ancora caldo, riposa un attimo.',
                 '',
                 `Riprova tra: ${formatCooldown(readyAt - now)}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -52,9 +48,7 @@ export default {
         cooldowns.set(identity.userId, now + COOLDOWN_MS);
 
         await reply([
-            '╭━━━━╮',
-            '┃      ⛏️ MINIERA      ┃',
-            '╰━━━━╯',
+            '⛏️ MINIERA',
             '',
             `${found.emoji} Hai trovato ${found.name}!`,
             '',
@@ -63,7 +57,6 @@ export default {
             '',
             `⏳ Prossimo scavo tra: ${formatCooldown(COOLDOWN_MS)}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

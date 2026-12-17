@@ -1,16 +1,12 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 function usage() {
     return [
-        '╭━━━━╮',
-        '┃      💸 PRELEVA      ┃',
-        '╰━━━━╯',
+        '💸 PRELEVA',
         '',
         '⚠️ Quantità mancante.',
         '',
         'Uso: /preleva <quantità>',
         'Esempio: /preleva 200',
         '',
-        SIGNATURE,
     ].join('\n');
 }
 const INVALID_AMOUNT_MESSAGES = {
@@ -32,20 +28,15 @@ export default {
         const result = rpg.withdraw(identity.userId, Number(raw));
         if (!result.ok) {
             await reply([
-                '╭━━━━╮',
-                '┃      💸 PRELEVA      ┃',
-                '╰━━━━╯',
+                '💸 PRELEVA',
                 '',
                 INVALID_AMOUNT_MESSAGES[result.error],
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
         await reply([
-            '╭━━━━╮',
-            '┃      💸 PRELEVA      ┃',
-            '╰━━━━╯',
+            '💸 PRELEVA',
             '',
             '✅ Prelievo riuscito!',
             '',
@@ -54,7 +45,6 @@ export default {
             '',
             '⚠️ Ora queste monete possono essere rubate!',
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

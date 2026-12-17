@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 export default {
     name: 'portafoglio',
     category: 'rpg',
@@ -8,18 +7,14 @@ export default {
         const wallet = rpg.getWalletBalance(identity.userId);
         const bank = rpg.getBankBalance(identity.userId);
         await reply([
-            '╭━━━━╮',
-            '┃   💰 PORTAFOGLIO   ┃',
-            '╰━━━━╯',
+            '💰 PORTAFOGLIO',
             '',
             `👛 Contanti: 🪙 ${wallet}`,
             `🏦 Banca: 🪙 ${bank}`,
             '',
-            '━━━━━━━━━━━━━━━━━━━━━━━━━━',
             '',
             `💎 Totale: 🪙 ${wallet + bank}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

@@ -1,4 +1,3 @@
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 const COOLDOWN_MS = 4 * 60 * 1000;
 const MIN_REWARD = 25;
 const MAX_REWARD = 120;
@@ -36,15 +35,12 @@ export default {
         const readyAt = cooldowns.get(identity.userId) ?? 0;
         if (now < readyAt) {
             await reply([
-                '╭━━━━╮',
-                '┃       🎣 PESCA       ┃',
-                '╰━━━━╯',
+                '🎣 PESCA',
                 '',
                 '⏳ Stai ancora aspettando che i pesci abbocchino.',
                 '',
                 `Riprova tra: ${formatCooldown(readyAt - now)}`,
                 '',
-                SIGNATURE,
             ].join('\n'));
             return;
         }
@@ -56,9 +52,7 @@ export default {
         cooldowns.set(identity.userId, now + COOLDOWN_MS);
 
         await reply([
-            '╭━━━━╮',
-            '┃       🎣 PESCA       ┃',
-            '╰━━━━╯',
+            '🎣 PESCA',
             '',
             `${caught.emoji} Hai pescato ${caught.name}!`,
             '',
@@ -67,7 +61,6 @@ export default {
             '',
             `⏳ Prossima pesca tra: ${formatCooldown(COOLDOWN_MS)}`,
             '',
-            SIGNATURE,
         ].join('\n'));
     },
 };

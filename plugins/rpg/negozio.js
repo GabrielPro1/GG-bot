@@ -1,6 +1,5 @@
 import { getAllItems } from '../../lib/rpg/items/catalog.js';
 import { getRarityInfo } from '../../lib/rpg/items/rarity.js';
-const SIGNATURE = '╰━━━━ ✨ GG BOT ✨ ━━━━╯';
 /** Oggetti acquistabili. Prezzo mancante o zero significa "non acquistabile". */
 function isPurchasable(item) {
     return item.price > 0;
@@ -33,15 +32,12 @@ export default {
             ].join('\n');
         });
         const text = [
-            '╭━━━━╮',
-            '┃    🛒 NEGOZIO RPG    ┃',
-            '╰━━━━╯',
+            '🛒 NEGOZIO RPG',
             '',
             ...itemBlocks.flatMap((block, index) => (index === 0 ? [block] : ['', block])),
             '',
             '💡 Puoi anche usare: /acquista <oggetto>',
             '',
-            SIGNATURE,
         ].join('\n');
         const buyButtons = getAllItems().filter(isPurchasable).map(itemToBuyButton);
         if (sendButtons) {
