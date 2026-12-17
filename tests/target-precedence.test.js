@@ -7,13 +7,13 @@ import { CommandRegistry } from '../lib/commands/registry.js';
 import { CommandDispatcher } from '../lib/commands/dispatcher.js';
 import { OwnerService } from '../config.js';
 import { resolveTargetUser } from '../lib/target.js';
-import combattiCommand from '../plugins/rpg/combatti.js';
+import duelloCommand from '../plugins/rpg/duello.js';
 import rubaCommand from '../plugins/rpg/ruba.js';
 import aggiungimoneteCommand from '../plugins/owner/aggiungimonete.js';
 import rimuovimoneteCommand from '../plugins/owner/rimuovimonete.js';
 import { createTestDb } from './helpers.js';
 const CASES = [
-    { key: 'combat', label: '/combatti', text: '/combatti', ownerOnly: false },
+    { key: 'combat', label: '/duello', text: '/duello', ownerOnly: false },
     { key: 'rob', label: '/ruba', text: '/ruba', ownerOnly: false },
     { key: 'add', label: '/aggiungimonete', text: '/aggiungimonete 50', ownerOnly: true },
     { key: 'rm', label: '/rimuovimonete', text: '/rimuovimonete 10', ownerOnly: true },
@@ -41,7 +41,7 @@ describe('target precedence (mention → quote → none)', () => {
         const rpgView = new RpgService(new PlayerRepository(db));
         const ownerService = new OwnerService({ owners: ['1234@s.whatsapp.net'] });
         const registryCombat = new CommandRegistry();
-        registryCombat.register(combattiCommand);
+        registryCombat.register(duelloCommand);
         const combat = new CommandDispatcher(registryCombat, rpgView, ownerService);
         const registryRob = new CommandRegistry();
         registryRob.register(rubaCommand);
