@@ -55,4 +55,26 @@ describe('/voto', () => {
         assert.match(sent[0].msg.text, /393339999999/);
         assert.match(sent[0].msg.text, /9\+/);
     });
+
+    it('notifica una sola volta se l owner e configurato come lid e numero', async () => {
+        const sent = [];
+        const oldOwners = process.env.BOT_OWNERS;
+        process.env.BOT_OWNERS = '393331234567@lid,393331234567@s.whatsapp.net';
+        try {
+            await voto.execute({
+                args: ['__pick__', '0'],
+                text: '/voto __pick__ 0',
+                reply: async () => {},
+                sendList: async () => {},
+                sock: { sendMessage: async (jid, msg) => sent.push({ jid, msg }) },
+                identity: { pn: '393339999999@s.whatsapp.net' },
+                remoteJid: '393339999999@s.whatsapp.net',
+            });
+        } finally {
+            if (oldOwners === undefined) delete process.env.BOT_OWNERS;
+            else process.env.BOT_OWNERS = oldOwners;
+        }
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].jid, '393331234567@s.whatsapp.net');
+    });
 });

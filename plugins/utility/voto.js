@@ -33,15 +33,32 @@ function parseTitle(text) {
 
 function getOwnerJids() {
     const raw = process.env.BOT_OWNERS ?? process.env.OWNERS ?? '';
-    return raw
+    const parsed = raw
         .split(',')
         .map((value) => value.trim())
         .filter((value) => value.length > 0)
         .map((value) => {
-            if (value.includes('@')) return value;
-            if (/^\d+$/.test(value)) return `${value}@s.whatsapp.net`;
-            return `${value}@lid`;
+            const [user, domain] = value.includes('@')
+                ? value.toLowerCase().split('@')
+                : [value.toLowerCase(), /^\d+$/.test(value) ? 's.whatsapp.net' : 'lid'];
+            return { user, domain };
         });
+
+    // Uno stesso owner può essere configurato sia come @lid sia come
+    // @s.whatsapp.net: notificarlo su entrambi farebbe arrivare il DM doppio.
+    const byUser = new Map();
+    for (const entry of parsed) {
+        const current = byUser.get(entry.user);
+        if (!current) {
+            byUser.set(entry.user, entry);
+            continue;
+        }
+        if (current.domain === 'lid' && entry.domain === 's.whatsapp.net') {
+            byUser.set(entry.user, entry);
+        }
+    }
+
+    return [...byUser.values()].map(({ user, domain }) => `${user}@${domain}`);
 }
 
 function getChooserNumber(identity, remoteJid) {
