@@ -57,7 +57,7 @@ function makeHarness(message, overrides = {}) {
 describe('/vv', () => {
     it('exposes the command metadata', () => {
         assert.equal(vv.name, 'vv');
-        assert.equal(vv.category, 'util');
+        assert.equal(vv.category, 'utility');
         assert.ok(vv.emoji);
         assert.ok(vv.description);
     });

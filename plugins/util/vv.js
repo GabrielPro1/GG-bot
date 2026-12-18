@@ -49,7 +49,7 @@ function resolveTargetJid({ isGroup, chatJid, senderJid, identity }) {
 
 export default {
     name: 'vv',
-    category: 'util',
+    category: 'utility',
     emoji: '👁️',
     description: 'Invia in privato la foto/video visualizzabile una volta a cui rispondi',
     execute: async ({
