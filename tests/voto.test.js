@@ -1,8 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import voto from '../plugins/utility/voto.js';
+import votopick from '../plugins/utility/votopick.js';
 
 describe('/voto', () => {
+    it('è riservato all owner per la creazione', () => {
+        assert.equal(voto.ownerOnly, true);
+    });
+
     it('mostra uso se manca il titolo', async () => {
         const replies = [];
         await voto.execute({ args: [], text: '/voto', reply: async (t) => replies.push(t), sendList: async () => {} , sock: {}, identity: {}, remoteJid: '' });
@@ -24,8 +29,8 @@ describe('/voto', () => {
         assert.ok(captured);
         assert.equal(captured.rows.length, 25);
         assert.match(captured.text, /Miglior colore/);
-        assert.equal(captured.rows[0].rowId, '/voto __pick__ 0');
-        assert.equal(captured.rows[24].rowId, '/voto __pick__ 24');
+        assert.equal(captured.rows[0].rowId, '/votopick 0');
+        assert.equal(captured.rows[24].rowId, '/votopick 24');
     });
 
     it('registra la scelta, conferma e notifica owner', async () => {
@@ -34,11 +39,9 @@ describe('/voto', () => {
         const oldOwners = process.env.BOT_OWNERS;
         process.env.BOT_OWNERS = '393331234567';
         try {
-            await voto.execute({
-                args: ['__pick__', '3'],
-                text: '/voto __pick__ 3',
+            await votopick.execute({
+                args: ['3'],
                 reply: async (t) => replies.push(t),
-                sendList: async () => {},
                 sock: { sendMessage: async (jid, msg) => sent.push({ jid, msg }) },
                 identity: { pn: '393339999999@s.whatsapp.net' },
                 remoteJid: '393339999999@s.whatsapp.net',
@@ -61,11 +64,9 @@ describe('/voto', () => {
         const oldOwners = process.env.BOT_OWNERS;
         process.env.BOT_OWNERS = '393331234567@lid,393331234567@s.whatsapp.net';
         try {
-            await voto.execute({
-                args: ['__pick__', '0'],
-                text: '/voto __pick__ 0',
+            await votopick.execute({
+                args: ['0'],
                 reply: async () => {},
-                sendList: async () => {},
                 sock: { sendMessage: async (jid, msg) => sent.push({ jid, msg }) },
                 identity: { pn: '393339999999@s.whatsapp.net' },
                 remoteJid: '393339999999@s.whatsapp.net',
