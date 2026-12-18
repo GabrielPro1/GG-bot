@@ -23,7 +23,7 @@ export default {
             '🗳️ *Nuovo voto*',
             '',
             `👤 Numero: ${chooserLabel}`,
-            `✅ Scelta: ${choice}`,
+            `✅ Voto: ${choice}`,
         ].join('\n');
 
         for (const ownerJid of getOwnerJids()) {
