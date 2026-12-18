@@ -49,10 +49,10 @@ describe('/voto', () => {
         }
         assert.equal(replies.length, 1);
         assert.match(replies[0], /Voto registrato/);
-        assert.match(replies[0], /Opzione 4/);
+        assert.match(replies[0], /9\+/);
         assert.equal(sent.length, 1);
         assert.equal(sent[0].jid, '393331234567@s.whatsapp.net');
         assert.match(sent[0].msg.text, /393339999999/);
-        assert.match(sent[0].msg.text, /Opzione 4/);
+        assert.match(sent[0].msg.text, /9\+/);
     });
 });
