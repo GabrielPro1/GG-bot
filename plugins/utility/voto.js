@@ -26,9 +26,11 @@ const OPTIONS = [
     '4',
 ];
 
-function parseTitle(text) {
-    const match = String(text ?? '').match(/>([^<]+)</);
-    return match?.[1]?.trim() ?? '';
+function parseTitle(text, args) {
+    const raw = String(text ?? '').trim();
+    const commandMatch = raw.match(/^\/voto\s+([\s\S]+)$/i);
+    const candidate = commandMatch?.[1] ?? (args ?? []).join(' ');
+    return candidate.trim();
 }
 
 function getOwnerJids() {
@@ -72,7 +74,7 @@ export default {
     name: 'voto',
     category: 'utility',
     emoji: '🗳️',
-    description: 'Crea un sondaggio a lista con 25 opzioni: /voto >titolo<',
+    description: 'Crea un sondaggio a lista con 25 opzioni: /voto <titolo>',
     execute: async ({ args, text, reply, sendList, sock, identity, remoteJid }) => {
         if (args[0] === '__pick__') {
             const index = Number(args[1]);
@@ -105,14 +107,14 @@ export default {
             return;
         }
 
-        const raw = text ?? (args.length ? args.join(' ') : '');
-        const title = parseTitle(raw);
+        const raw = text ?? (args.length ? `/voto ${args.join(' ')}` : '');
+        const title = parseTitle(raw, args);
         if (!title) {
             await reply([
                 '🗳️ *VOTO*',
                 '',
-                'Uso: /voto >titolo<',
-                'Esempio: /voto >Qual è il tuo colore preferito?<',
+                'Uso: /voto <titolo>',
+                'Esempio: /voto Qual è il tuo colore preferito?',
             ].join('\n'));
             return;
         }

@@ -7,14 +7,14 @@ describe('/voto', () => {
         const replies = [];
         await voto.execute({ args: [], text: '/voto', reply: async (t) => replies.push(t), sendList: async () => {} , sock: {}, identity: {}, remoteJid: '' });
         assert.equal(replies.length, 1);
-        assert.match(replies[0], /Uso: \/voto >titolo</);
+        assert.match(replies[0], /Uso: \/voto <titolo>/);
     });
 
-    it('genera una lista con 25 opzioni e titolo', async () => {
+    it('genera una lista con 25 opzioni e titolo senza-bisogno di parentesi', async () => {
         let captured;
         await voto.execute({
-            args: ['>Miglior', 'colore<'],
-            text: '/voto >Miglior colore<',
+            args: ['Miglior', 'colore'],
+            text: '/voto Miglior colore',
             reply: async () => {},
             sendList: async (opts) => { captured = opts; },
             sock: {},
