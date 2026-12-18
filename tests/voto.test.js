@@ -1,0 +1,58 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import voto from '../plugins/utility/voto.js';
+
+describe('/voto', () => {
+    it('mostra uso se manca il titolo', async () => {
+        const replies = [];
+        await voto.execute({ args: [], text: '/voto', reply: async (t) => replies.push(t), sendList: async () => {} , sock: {}, identity: {}, remoteJid: '' });
+        assert.equal(replies.length, 1);
+        assert.match(replies[0], /Uso: \/voto >titolo</);
+    });
+
+    it('genera una lista con 25 opzioni e titolo', async () => {
+        let captured;
+        await voto.execute({
+            args: ['>Miglior', 'colore<'],
+            text: '/voto >Miglior colore<',
+            reply: async () => {},
+            sendList: async (opts) => { captured = opts; },
+            sock: {},
+            identity: {},
+            remoteJid: '',
+        });
+        assert.ok(captured);
+        assert.equal(captured.rows.length, 25);
+        assert.match(captured.text, /Miglior colore/);
+        assert.equal(captured.rows[0].rowId, '/voto __pick__ 0');
+        assert.equal(captured.rows[24].rowId, '/voto __pick__ 24');
+    });
+
+    it('registra la scelta, conferma e notifica owner', async () => {
+        const replies = [];
+        const sent = [];
+        const oldOwners = process.env.BOT_OWNERS;
+        process.env.BOT_OWNERS = '393331234567';
+        try {
+            await voto.execute({
+                args: ['__pick__', '3'],
+                text: '/voto __pick__ 3',
+                reply: async (t) => replies.push(t),
+                sendList: async () => {},
+                sock: { sendMessage: async (jid, msg) => sent.push({ jid, msg }) },
+                identity: { pn: '393339999999@s.whatsapp.net' },
+                remoteJid: '393339999999@s.whatsapp.net',
+            });
+        } finally {
+            if (oldOwners === undefined) delete process.env.BOT_OWNERS;
+            else process.env.BOT_OWNERS = oldOwners;
+        }
+        assert.equal(replies.length, 1);
+        assert.match(replies[0], /Voto registrato/);
+        assert.match(replies[0], /Opzione 4/);
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].jid, '393331234567@s.whatsapp.net');
+        assert.match(sent[0].msg.text, /393339999999/);
+        assert.match(sent[0].msg.text, /Opzione 4/);
+    });
+});

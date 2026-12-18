@@ -346,18 +346,26 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                         return;
                     }
                     // Menu principale: lista interattiva senza immagine di testata.
-                    const buttonParamsJson = JSON.stringify({
-                        title: options.buttonText,
-                        sections: [
-                            {
-                                title: options.title,
-                                rows: options.rows.map((row) => ({
+                    const rows = options.rows ?? [];
+                    const sections = options.sections ?? (() => {
+                        const chunkSize = 10;
+                        const chunks = [];
+                        for (let i = 0; i < rows.length; i += chunkSize) {
+                            const slice = rows.slice(i, i + chunkSize);
+                            chunks.push({
+                                title: chunks.length === 0 ? options.title : `${options.title} (${chunks.length + 1})`,
+                                rows: slice.map((row) => ({
                                     title: row.title,
                                     description: row.description,
                                     id: row.rowId,
                                 })),
-                            },
-                        ],
+                            });
+                        }
+                        return chunks.length > 0 ? chunks : [{ title: options.title, rows: [] }];
+                    })();
+                    const buttonParamsJson = JSON.stringify({
+                        title: options.buttonText,
+                        sections,
                     });
                     const nativeFlow = proto.Message.InteractiveMessage.NativeFlowMessage.create({
                         buttons: [proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
@@ -430,7 +438,8 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                         console.error('[menu] native flow failed, falling back to text:', error);
                     }
                     // Non lasciare mai l'utente senza risposta: fallback al testo semplice.
-                    const lines = options.rows.map((row) => `• ${row.title} — ${row.rowId}`);
+                    const fallbackRows = options.rows ?? (options.sections ?? []).flatMap((s) => s.rows ?? []);
+                    const lines = fallbackRows.map((row) => `• ${row.title} — ${row.rowId ?? row.id ?? ''}`);
                     await sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') });
                 },
                 sendButtons: async (options) => {
