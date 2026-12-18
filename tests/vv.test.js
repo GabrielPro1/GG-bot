@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { registerMessageLogger } from '../handler.js';
 import { IdentityService } from '../lib/identity/identity.service.js';
-import vv from '../plugins/util/vv.js';
+import vv from '../plugins/utility/vv.js';
 
 const GROUP = '120363000000000000@g.us';
 const USER = '393534215501@s.whatsapp.net';
