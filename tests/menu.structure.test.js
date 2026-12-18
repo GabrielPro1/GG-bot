@@ -8,11 +8,7 @@ import { renderSectionList, toFancyFont } from '../lib/commands/menu-text.js';
 function buildList({ text, title, footer, buttonText, rows }) {
     return proto.Message.create({
         interactiveMessage: {
-            header: {
-                title,
-                hasMediaAttachment: true,
-                imageMessage: { url: 'https://example.invalid/menu.png' },
-            },
+            header: { title },
             body: { text },
             footer: { text: footer },
             nativeFlowMessage: {
@@ -85,8 +81,8 @@ async function callPlugin(path, registry, args = []) {
 const MENU = '../plugins/core/menu.js';
 const SEZIONE = '../plugins/core/sezione.js';
 
-describe('Menu native flow payload structure (Baileys 7.0.0-rc14)', () => {
-    it('serialises a single_select list with a header image and no carousel', () => {
+describe('Menu native flow payload structure (Baileys 7.2.1)', () => {
+    it('serialises a single_select list without a header image and no carousel', () => {
         const msg = buildList({
             text: 'Seleziona una categoria',
             title: '✨ GG BOT — COMMAND CENTER ✨',
@@ -100,7 +96,7 @@ describe('Menu native flow payload structure (Baileys 7.0.0-rc14)', () => {
         assert.ok(im, 'message must contain interactiveMessage');
         assert.equal(im.carouselMessage ?? null, null, 'the menu must not be a carousel anymore');
         assert.ok(im.header, 'message must carry a header');
-        assert.equal(im.header.hasMediaAttachment, true);
+        assert.equal(Boolean(im.header.hasMediaAttachment), false);
         assert.equal(im.header.title, '✨ GG BOT — COMMAND CENTER ✨');
         assert.equal(im.body.text, 'Seleziona una categoria');
         assert.equal(im.footer.text, 'Usa /menu per aggiornare');
@@ -121,9 +117,9 @@ describe('Menu lists sections, not commands', () => {
 
         const rows = lists[0].rows;
         const core = rows.find((r) => r.title === '⚙️ CORE');
-        const rpg = rows.find((r) => r.title === '🎮 RPG');
+        const rpg = rows.find((r) => r.title === '💰 ECONOMIA');
         const owner = rows.find((r) => r.title === '👑 OWNER');
-        assert.ok(core && rpg && owner, 'CORE, RPG and OWNER must all be listed');
+        assert.ok(core && rpg && owner, 'CORE, ECONOMIA and OWNER must all be listed');
         assert.equal(core.rowId, '/sezione core');
         assert.equal(rpg.rowId, '/sezione rpg');
         assert.equal(owner.rowId, '/sezione owner');
@@ -144,14 +140,14 @@ describe('Menu lists sections, not commands', () => {
         const { lists } = await callPlugin(MENU, makeRegistry());
         const rows = lists[0].rows;
         assert.equal(rows.find((r) => r.title === '⚙️ CORE').description, '1 comando disponibile');
-        assert.equal(rows.find((r) => r.title === '🎮 RPG').description, '2 comandi disponibili');
+        assert.equal(rows.find((r) => r.title === '💰 ECONOMIA').description, '2 comandi disponibili');
         assert.equal(rows.find((r) => r.title === '👑 OWNER').description, '2 comandi disponibili');
     });
 
     it('updates the counts when the registry changes', async () => {
         const before = await callPlugin(MENU, makeRegistry());
         const after = await callPlugin(MENU, makeRegistry([makeCommand('nuovorpg', 'rpg', '🎮')]));
-        const pick = (result) => result.lists[0].rows.find((r) => r.title === '🎮 RPG').description;
+        const pick = (result) => result.lists[0].rows.find((r) => r.title === '💰 ECONOMIA').description;
         assert.equal(pick(before), '2 comandi disponibili');
         assert.equal(pick(after), '3 comandi disponibili');
     });
@@ -163,7 +159,7 @@ describe('/sezione lists the commands of one category', () => {
         assert.equal(lists.length, 1);
 
         const list = lists[0];
-        assert.equal(list.imageKey, 'rpg', 'the section must use its own header image');
+        assert.equal(list.imageKey, undefined);
         assert.equal(list.rows.length, 2);
         assert.deepEqual(
             list.rows.map((r) => r.rowId).sort(),
@@ -183,10 +179,10 @@ describe('/sezione lists the commands of one category', () => {
         const { lists } = await callPlugin(SEZIONE, makeRegistry(), ['rpg']);
         const list = lists[0];
         assert.equal(list.plain, true, 'a section is a text list, not a prompt');
-        assert.equal(list.emoji, '🎮');
-        assert.equal(list.label, 'RPG');
+        assert.equal(list.emoji, '💰');
+        assert.equal(list.label, 'ECONOMIA');
         const rendered = renderSectionList(list);
-        assert.match(rendered, /🎮 𝐌𝐄𝐍𝐔 𝐑𝐏𝐆/);
+        assert.match(rendered, new RegExp(`💰 ${toFancyFont('MENU ECONOMIA')}`));
         assert.match(rendered, new RegExp(toFancyFont('2 comandi disponibili')));    });
 
     it('rejects an unknown category instead of sending a list', async () => {

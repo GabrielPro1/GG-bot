@@ -138,7 +138,7 @@ describe('Menu rides on one carousel with the biz node', () => {
         await harness.send('/menu');
         assert.equal(harness.relayed.length, 1, 'one message must be enough for every client');
         assert.equal(harness.texts.length, 0);
-        assert.equal(harness.images.length, 0, 'the image lives in the carousel header, not on its own message');
+        assert.equal(harness.images.length, 0, 'menus must not send images');
     });
 
     it('relays with the biz node, without which Android drops the carousel', async () => {
@@ -156,12 +156,12 @@ describe('Menu rides on one carousel with the biz node', () => {
         assert.equal(node.content[0].content[0].attrs.name, 'mixed');
     });
 
-    it('carries the header image inside the card', async () => {
+    it('carries a header without image inside the card', async () => {
         await harness.send('/menu');
         const { card } = readRows(harness.relayed[0]);
         assert.equal(card.header.title, '✨ GG BOT — COMMAND CENTER ✨');
-        assert.equal(card.header.hasMediaAttachment, true);
-        assert.ok(card.header.imageMessage, 'the card must carry the uploaded image');
+        assert.equal(Boolean(card.header.hasMediaAttachment), false);
+        assert.equal(card.header.imageMessage ?? null, null);
     });
 
     it('lists the sections for /menu', async () => {
@@ -172,36 +172,22 @@ describe('Menu rides on one carousel with the biz node', () => {
         );
     });
 
-    it('never relays a section, so there is no second prompt to tap', async () => {
+    it('sends a section as plain text, with no image and no relay', async () => {
         await harness.send('/sezione rpg');
         assert.equal(harness.relayed.length, 0, 'a section is a text list, not an interactive message');
-        assert.equal(harness.texts.length, 0);
-        assert.equal(harness.images.length, 1);
-    });
-
-    it('puts the section image and the list in one message', async () => {
-        await harness.send('/sezione rpg');
-        const [section] = harness.images;
-        assert.equal(section.mimetype, 'image/png');
-        assert.match(section.caption, /🎮/);
-        assert.match(section.caption, /𝐑𝐏𝐆/, 'the section name goes in the decorative font');
-        assert.ok(!/Scegli/.test(section.caption), 'no selection button may be advertised');
+        assert.equal(harness.images.length, 0);
+        assert.equal(harness.texts.length, 1);
     });
 
     it('lists the commands of a section in the decorative font', async () => {
         await harness.send('/sezione rpg');
-        const { caption } = harness.images[0];
-        assert.ok(caption.includes('/𝐫𝐮𝐛𝐚'), `ruba missing from:\n${caption}`);
-        assert.ok(caption.includes('/𝐮𝐬𝐨'), `uso missing from:\n${caption}`);
-        assert.ok(caption.includes('⮕'), 'the bullets come from the menu style');
-    });
-
-    it('falls back to a plain text list when the image cannot be sent', async () => {
-        harness.imageSendShouldThrow = true;
-        await harness.send('/sezione rpg');
-        assert.equal(harness.images.length, 0);
-        assert.equal(harness.texts.length, 1);
-        assert.match(harness.texts[0].text, /𝐑𝐏𝐆/);
+        const { text } = harness.texts[0];
+        assert.match(text, /💰/);
+        assert.match(text, /𝐄𝐂𝐎𝐍𝐎𝐌𝐈𝐀/, 'the section name goes in the decorative font');
+        assert.ok(text.includes('/𝐫𝐮𝐛𝐚'), `ruba missing from:\n${text}`);
+        assert.ok(text.includes('/𝐮𝐬𝐨'), `uso missing from:\n${text}`);
+        assert.ok(text.includes('⮕'), 'the bullets come from the menu style');
+        assert.ok(!/Scegli/.test(text), 'no selection button may be advertised');
     });
 
     it('drops to the plain native flow only when the carousel cannot be relayed', async () => {

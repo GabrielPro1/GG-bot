@@ -1,7 +1,6 @@
-import { isJidGroup, proto, generateWAMessageFromContent, prepareWAMessageMedia, downloadMediaMessage, normalizeMessageContent, } from '@whiskeysockets/baileys';
+import { isJidGroup, proto, generateWAMessageFromContent, downloadMediaMessage, normalizeMessageContent, } from '@whiskeysockets/baileys';
 import { disabledAiView } from './lib/ai/ai.service.js';
 import { handleAiModeMessage } from './lib/ai/ai-mode.js';
-import { loadMenuImage } from './lib/commands/menu-images.js';
 import { renderSectionList } from './lib/commands/menu-text.js';
 import { getPending as getSaudioPending, setPending as setSaudioPending, clearPending as clearSaudioPending } from './lib/commands/saudio-pending.js';
 import { sendAudioSticker, toOggOpus } from './lib/media/saudio.js';
@@ -345,33 +344,12 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     .sendMessage(chatJid, { image: imageBuffer, caption, mimetype })
                     .then(() => undefined),
                 sendList: async (options) => {
-                    // Una sezione è una lista che l'utente legge, non un secondo prompt: la
-                    // immagine e la lista viaggiano in una sola caption, che ogni client
-                    // mostra e che nessun nodo di relay può perdere.
+                    // Una sezione è una lista testuale: niente immagini.
                     if (options.plain) {
-                        const caption = renderSectionList(options);
-                        const imageBuffer = await loadMenuImage(options.imageKey);
-                        try {
-                            await sock.sendMessage(chatJid, { image: imageBuffer, caption, mimetype: 'image/png' });
-                        }
-                        catch (error) {
-                            console.error('[menu] section list with image failed, falling back to text:', error);
-                            await sock.sendMessage(chatJid, { text: caption });
-                        }
+                        await sock.sendMessage(chatJid, { text: renderSectionList(options) });
                         return;
                     }
-                    // Un carousel con l'immagine di testata è l'unica forma che ogni client
-                    // rende. Richiede i nodi biz/bot: senza WhatsApp la scarta su Android
-                    // mentre iOS continua a mostrarla, ed è per questo che sembrava un
-                    // problema specifico del dispositivo.
-                    const imageBuffer = await loadMenuImage(options.imageKey);
-                    let imageMessage;
-                    try {
-                        ({ imageMessage } = await prepareWAMessageMedia({ image: imageBuffer }, { upload: sock.waUploadToServer, mediaUploadTimeoutMs: 30_000 }));
-                    }
-                    catch (error) {
-                        console.error('[menu] could not upload the header image:', error);
-                    }
+                    // Menu principale: lista interattiva senza immagine di testata.
                     const rows = options.rows ?? [];
                     const sections = options.sections ?? (() => {
                         const chunkSize = 10;
@@ -432,16 +410,7 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                         footer,
                         nativeFlowMessage: nativeFlow,
                     });
-                    if (imageMessage) {
-                        card.header = proto.Message.InteractiveMessage.Header.create({
-                            title: options.title,
-                            hasMediaAttachment: true,
-                            imageMessage,
-                        });
-                    }
-                    else {
-                        card.header = proto.Message.InteractiveMessage.Header.create({ title: options.title });
-                    }
+                    card.header = proto.Message.InteractiveMessage.Header.create({ title: options.title });
                     try {
                         await relay({
                             interactiveMessage: {
