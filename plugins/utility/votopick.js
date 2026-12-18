@@ -16,12 +16,13 @@ export default {
         }
 
         const chooser = getChooserNumber(identity, remoteJid);
+    const chooserLabel = chooser === 'sconosciuto' ? chooser : `+${chooser}`;
         await reply(`✅ Voto registrato: *${choice}*`);
 
         const notice = [
             '🗳️ *Nuovo voto*',
             '',
-            `👤 Numero: ${chooser}`,
+            `👤 Numero: ${chooserLabel}`,
             `✅ Scelta: ${choice}`,
         ].join('\n');
 
