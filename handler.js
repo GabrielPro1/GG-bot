@@ -511,10 +511,20 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     const additionalNodes = isJidGroup(chatJid)
                         ? [bizNode]
                         : [bizNode, botNode];
-                    await sock.relayMessage(chatJid, fullMsg.message, {
-                        messageId: fullMsg.key.id,
-                        additionalNodes,
-                    });
+                    try {
+                        await Promise.race([
+                            sock.relayMessage(chatJid, fullMsg.message, {
+                                messageId: fullMsg.key.id,
+                                additionalNodes,
+                            }),
+                            new Promise((_, reject) => setTimeout(() => reject(new Error('buttons relay timeout')), 1500)),
+                        ]);
+                    }
+                    catch (error) {
+                        console.error('[buttons] interactive send failed, falling back to text:', error);
+                        const lines = options.buttons.map((button) => `• ${button.displayText} — ${button.id}`);
+                        await sock.sendMessage(chatJid, { text: [options.text, '', ...lines].join('\n') });
+                    }
                 },
                 mentions: resolveMentions(identityService, message.message),
                 quoted: resolveQuoted(identityService, message.message),
