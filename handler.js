@@ -77,8 +77,10 @@ function captionPreview(caption) {
 }
 function summarizeMessage(message) {
     const content = normalizeMessageContent(message);
-    if (!content)
-        return { kind: 'empty' };
+    if (!content) {
+        const rawKeys = message && typeof message === 'object' ? Object.keys(message) : [];
+        return { kind: 'empty', preview: rawKeys.length ? `keys:${rawKeys.join(',')}` : undefined };
+    }
     if (content.conversation)
         return { kind: 'text', preview: truncateText(content.conversation) };
     if (content.extendedTextMessage?.text) {
