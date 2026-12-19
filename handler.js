@@ -411,12 +411,16 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     const additionalNodes = isJidGroup(chatJid)
                         ? [bizNode]
                         : [bizNode, botNode];
+                    const withTimeout = (promise, ms, label) => Promise.race([
+                        promise,
+                        new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms)),
+                    ]);
                     const relay = async (content) => {
                         const fullMsg = generateWAMessageFromContent(chatJid, content, { userJid: sock.user?.id ?? '' });
-                        await sock.relayMessage(chatJid, fullMsg.message, {
+                        await withTimeout(sock.relayMessage(chatJid, fullMsg.message, {
                             messageId: fullMsg.key.id,
                             additionalNodes,
-                        });
+                        }), 5000, 'relay');
                     };
                     const body = proto.Message.InteractiveMessage.Body.create({ text: options.text });
                     const footer = proto.Message.InteractiveMessage.Footer.create({ text: options.footer });
