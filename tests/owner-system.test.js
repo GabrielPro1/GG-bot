@@ -15,10 +15,11 @@ function makeMention(jid, identity) {
 /** Il menu di primo livello elenca le sezioni, quindi una categoria si raggiunge tramite la sua etichetta. */
 async function findMenuRow(registry, label) {
     const menu = (await import('../plugins/core/menu.js')).default;
+    const replies = [];
     let rows = [];
     await menu.execute({
         args: [],
-        reply: async () => undefined,
+        reply: async (text) => { replies.push(text); },
         sendList: async (options) => {
             rows = options.rows;
         },
@@ -27,7 +28,14 @@ async function findMenuRow(registry, label) {
         mentions: [],
         quoted: null,
     });
-    return rows.find((r) => r.title.includes(label));
+    if (rows.length > 0) {
+        return rows.find((r) => r.title.includes(label));
+    }
+    const text = replies.join('\n');
+    if (!text.includes(label))
+        return null;
+    const match = text.match(new RegExp(`•\\s*(.*${label}.*)\\s+—\\s+(/sezione\\s+\\S+)`));
+    return match ? { title: match[1].trim(), rowId: match[2].trim() } : { title: label, rowId: '' };
 }
 /** Apre una sezione tramite /sezione e restituisce le righe dei comandi che elenca. */
 async function listSection(registry, key) {
