@@ -260,7 +260,10 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
             const safeSend = (content, label = 'send') => withTimeout(sock.sendMessage(chatJid, content), 8000, label).then(() => undefined);
             const reply = (replyText) => {
                 console.error('[send] replying to', chatJid);
-                return safeSend({ text: replyText }, 'reply');
+                void safeSend({ text: replyText }, 'reply').catch((error) => {
+                    console.error('[send] failed:', error instanceof Error ? error.message : error);
+                });
+                return Promise.resolve();
             };
             const saudioPending = getSaudioPending(identity.userId);
             if (saudioPending?.chat === chatJid) {
