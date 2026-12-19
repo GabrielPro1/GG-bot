@@ -253,7 +253,15 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
             if (!identity)
                 return;
             const text = extractText(message.message);
-            const reply = (replyText) => sock.sendMessage(chatJid, { text: replyText }).then(() => undefined);
+            const withTimeout = (promise, ms, label) => Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms)),
+            ]);
+            const safeSend = (content, label = 'send') => withTimeout(sock.sendMessage(chatJid, content), 8000, label).then(() => undefined);
+            const reply = (replyText) => {
+                console.error('[send] replying to', chatJid);
+                return safeSend({ text: replyText }, 'reply');
+            };
             const saudioPending = getSaudioPending(identity.userId);
             if (saudioPending?.chat === chatJid) {
                 const content = normalizeMessageContent(message.message);
@@ -456,7 +464,7 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     const fallbackRows = options.rows ?? (options.sections ?? []).flatMap((s) => s.rows ?? []);
                     const lines = fallbackRows.map((row) => `• ${row.title} — ${row.rowId ?? row.id ?? ''}`);
                     try {
-                        await sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') });
+                        await withTimeout(sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') }), 5000, 'text-fallback');
                     }
                     catch (error) {
                         console.error('[menu] text fallback failed:', error);
