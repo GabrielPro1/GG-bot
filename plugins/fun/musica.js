@@ -2,7 +2,6 @@ import {
     downloadYoutubeMp3,
     getYoutubePlaylistItems,
     parseYoutubeTarget,
-    PLAYLIST_MAX_ITEMS,
 } from '../../lib/youtube/mp3.js';
 
 const MAX_AUDIO_BYTES = 16 * 1024 * 1024;
@@ -11,8 +10,7 @@ export const MUSICA_USAGE = [
     '🎵 *MUSICA*',
     '',
     'Uso: `/musica <link YouTube>`',
-    `Playlist: scarica i primi ${PLAYLIST_MAX_ITEMS} video.`,
-    'Opzionale: `/musica <playlist> <numero>`',
+    'Se il link è una playlist, ti mostro i brani da scaricare.',
 ].join('\n');
 
 export const MUSICA_DOWNLOADING = '⏳ Scarico e converto l’audio...';
@@ -20,13 +18,28 @@ export const MUSICA_TOO_LARGE = '❌ L’MP3 è troppo grande per WhatsApp (mass
 export const MUSICA_DOWNLOAD_ERROR = '❌ Non sono riuscito a scaricare l’audio. Controlla il link e riprova.';
 export const MUSICA_SEND_ERROR = '❌ Ho scaricato l’MP3 ma non sono riuscito a inviarlo.';
 
-function parseLimit(raw) {
-    if (raw === undefined)
-        return PLAYLIST_MAX_ITEMS;
-    const value = Number(raw);
-    if (!Number.isInteger(value) || value < 1)
-        return null;
-    return Math.min(value, PLAYLIST_MAX_ITEMS);
+function buildPlaylistText(playlist) {
+    const lines = [
+        `🎵 *${playlist.title}*`,
+        '',
+        `Brani trovati: ${playlist.items.length}`,
+        '',
+    ];
+
+    playlist.items.forEach((item) => {
+        lines.push(`${item.index}. ${item.title}`);
+    });
+
+    lines.push('', 'Scegli un brano dal menu per scaricarlo.');
+    return lines.join('\n');
+}
+
+function buildPlaylistRows(items) {
+    return items.map((item) => ({
+        title: `Scarica numero ${item.index}`,
+        description: item.title.slice(0, 72),
+        rowId: `/musicadl ${item.id || item.url}`,
+    }));
 }
 
 async function sendMp3({ sock, remoteJid, result }) {
@@ -46,12 +59,13 @@ export default {
     name: 'musica',
     category: 'fun',
     emoji: '🎵',
-    description: 'Scarica un video o una playlist YouTube come MP3',
+    description: 'Scarica un video YouTube o un brano da una playlist',
     execute: async ({
         args,
         reply,
         sock,
         remoteJid,
+        sendList,
         download = downloadYoutubeMp3,
         getPlaylistItems = getYoutubePlaylistItems,
     }) => {
@@ -62,15 +76,9 @@ export default {
         }
 
         if (target.kind === 'playlist') {
-            const limit = parseLimit(args?.[1]);
-            if (limit === null) {
-                await reply(MUSICA_USAGE);
-                return;
-            }
-
             let playlist;
             try {
-                playlist = await getPlaylistItems({ url: target.url, limit });
+                playlist = await getPlaylistItems({ url: target.url });
             }
             catch {
                 await reply(MUSICA_DOWNLOAD_ERROR);
@@ -82,45 +90,20 @@ export default {
                 return;
             }
 
-            await reply(`⏳ Playlist *${playlist.title}*: scarico ${playlist.items.length}/${playlist.total} brani...`);
-
-            let sent = 0;
-            let failed = 0;
-            for (const item of playlist.items) {
-                let result;
-                try {
-                    result = await download({ url: item.url });
-                }
-                catch {
-                    failed += 1;
-                    continue;
-                }
-
-                try {
-                    const outcome = await sendMp3({ sock, remoteJid, result });
-                    if (outcome.ok) {
-                        sent += 1;
-                    }
-                    else {
-                        failed += 1;
-                        await reply(`❌ *${result.title}*: MP3 troppo grande (massimo 16 MB).`);
-                    }
-                }
-                catch {
-                    failed += 1;
-                    await reply(`❌ Non sono riuscito a inviare *${result.title}*.`);
-                }
-                finally {
-                    try {
-                        await result.cleanup?.();
-                    }
-                    catch {
-                        /* pulizia best-effort */
-                    }
-                }
+            const text = buildPlaylistText(playlist);
+            const rows = buildPlaylistRows(playlist.items);
+            if (typeof sendList === 'function') {
+                await sendList({
+                    title: 'Playlist YouTube',
+                    text,
+                    footer: 'GG-Bot • Musica',
+                    buttonText: 'Scegli un brano',
+                    rows,
+                });
+                return;
             }
 
-            await reply(`✅ Playlist completata: ${sent} inviati, ${failed} falliti.`);
+            await reply(text);
             return;
         }
 

@@ -95,10 +95,9 @@ describe('download MP3', () => {
         assert.equal(events[0][1].recursive, true);
     });
 
-    it('legge i primi elementi di una playlist', async () => {
+    it('legge tutti gli elementi di una playlist', async () => {
         const result = await getYoutubePlaylistItems({
             url: 'https://www.youtube.com/playlist?list=PL123',
-            limit: 2,
             ytdl: {
                 getPlaylist: async () => ({
                     title: 'Mix',
@@ -113,9 +112,10 @@ describe('download MP3', () => {
 
         assert.equal(result.title, 'Mix');
         assert.equal(result.total, 3);
-        assert.deepEqual(result.items.map((item) => item.url), [
-            'https://www.youtube.com/watch?v=a',
-            'https://www.youtube.com/watch?v=b',
+        assert.deepEqual(result.items.map((item) => ({ index: item.index, id: item.id })), [
+            { index: 1, id: 'a' },
+            { index: 2, id: 'b' },
+            { index: 3, id: 'c' },
         ]);
     });
 });
@@ -213,31 +213,31 @@ describe('/musica', () => {
         assert.ok(replies.includes(MUSICA_SEND_ERROR));
     });
 
-    it('scarica i primi brani di una playlist', async () => {
+    it('mostra la playlist con pulsanti di download', async () => {
         const replies = [];
-        const sent = [];
+        const lists = [];
         await musica.execute({
-            args: ['https://www.youtube.com/playlist?list=PL123', '2'],
+            args: ['https://www.youtube.com/playlist?list=PL123'],
             reply: async (text) => replies.push(text),
+            sendList: async (payload) => lists.push(payload),
             getPlaylistItems: async () => ({
                 title: 'Mix',
-                total: 3,
+                total: 2,
                 items: [
-                    { url: 'https://www.youtube.com/watch?v=a', title: 'A' },
-                    { url: 'https://www.youtube.com/watch?v=b', title: 'B' },
+                    { index: 1, id: 'a', url: 'https://www.youtube.com/watch?v=a', title: 'A' },
+                    { index: 2, id: 'b', url: 'https://www.youtube.com/watch?v=b', title: 'B' },
                 ],
             }),
-            download: async ({ url }) => ({
-                buffer: Buffer.from('mp3-' + url),
-                fileName: url.slice(-1) + '.mp3',
-                title: url.slice(-1),
-                cleanup: async () => {},
-            }),
-            sock: { sendMessage: async (_jid, payload) => sent.push(payload.fileName) },
+            download: async () => { throw new Error('non deve scaricare subito'); },
+            sock: { sendMessage: async () => { throw new Error('non deve inviare'); } },
             remoteJid: 'chat',
         });
-        assert.deepEqual(sent, ['a.mp3', 'b.mp3']);
-        assert.ok(replies.some((text) => text.includes('Playlist *Mix*')));
-        assert.ok(replies.some((text) => text.includes('2 inviati, 0 falliti')));
+
+        assert.deepEqual(replies, []);
+        assert.equal(lists.length, 1);
+        assert.match(lists[0].text, /1. A/);
+        assert.match(lists[0].text, /2. B/);
+        assert.deepEqual(lists[0].rows.map((row) => row.title), ['Scarica numero 1', 'Scarica numero 2']);
+        assert.deepEqual(lists[0].rows.map((row) => row.rowId), ['/musicadl a', '/musicadl b']);
     });
 });
