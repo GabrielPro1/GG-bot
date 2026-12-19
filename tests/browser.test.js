@@ -1,23 +1,58 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveBrowser } from '../lib/whatsapp/browser.js';
+import { hasRegisteredIdentity, resolveBrowser } from '../lib/whatsapp/browser.js';
+
+const WINDOWS_WEB = ['Windows', 'Firefox', '10.0.22631'];
+const PERSONAL_WEB = ['Mac OS', 'Chrome', '14.4.1'];
+const ANDROID_PHONE = ['Chrome', 'Android', '15'];
 
 describe('WhatsApp browser selection', () => {
-    it('uses an Android companion when requested', () => {
-        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: 'android' }), ['13', 'Android', '']);
+    it('usa Firefox prima del pairing sul branch windows', () => {
+        assert.deepEqual(resolveBrowser({}, { registered: false, branch: 'windows' }), WINDOWS_WEB);
     });
 
-    it('accepts the Android value case-insensitively and with spaces', () => {
-        assert.deepEqual(resolveBrowser({ WHATSAPP_BROWSER: '  Android  ' }), ['13', 'Android', '']);
+    it('usa Chrome prima del pairing sul branch personal', () => {
+        assert.deepEqual(resolveBrowser({}, { registered: false, branch: 'personal' }), PERSONAL_WEB);
     });
 
-    it('defaults to the appropriate browser', () => {
-        const browser = resolveBrowser({});
-        assert.equal(browser[1], 'GG Bot');
+    it('non fa pairing Android nemmeno con WHATSAPP_BROWSER=android', () => {
+        assert.deepEqual(
+            resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: false, branch: 'windows' }),
+            WINDOWS_WEB,
+        );
     });
 
-    it('keeps the appropriate browser for explicit web mode', () => {
-        const browser = resolveBrowser({ WHATSAPP_BROWSER: 'web' });
-        assert.equal(browser[1], 'GG Bot');
+    it('usa Android Phone dopo la registrazione', () => {
+        assert.deepEqual(resolveBrowser({}, { registered: true, branch: 'windows' }), ANDROID_PHONE);
+        assert.deepEqual(resolveBrowser({}, { registered: true, branch: 'personal' }), ANDROID_PHONE);
+    });
+
+    it('forza il browser desktop con WHATSAPP_BROWSER=web dopo la registrazione', () => {
+        assert.deepEqual(
+            resolveBrowser({ WHATSAPP_BROWSER: '  WEB  ' }, { registered: true, branch: 'windows' }),
+            WINDOWS_WEB,
+        );
+    });
+
+    it('accetta l override android dopo la registrazione', () => {
+        assert.deepEqual(
+            resolveBrowser({ WHATSAPP_BROWSER: 'android' }, { registered: true, branch: 'personal' }),
+            ANDROID_PHONE,
+        );
+    });
+});
+
+describe('WhatsApp registration detection', () => {
+    it('treats creds.me as registered (QR pairing in Baileys 7.x)', () => {
+        assert.equal(hasRegisteredIdentity({ registered: false, me: { id: '123@s.whatsapp.net' } }), true);
+    });
+
+    it('accepts creds.registered when present', () => {
+        assert.equal(hasRegisteredIdentity({ registered: true }), true);
+    });
+
+    it('is false for a fresh auth state', () => {
+        assert.equal(hasRegisteredIdentity({ registered: false, me: undefined }), false);
+        assert.equal(hasRegisteredIdentity(undefined), false);
     });
 });
