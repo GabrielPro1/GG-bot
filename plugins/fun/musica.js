@@ -79,7 +79,10 @@ export default {
                 lines.push(`${item.index}. ${item.title}`);
                 lines.push(`   /musicadl ${item.id || item.url}`);
             }
-            lines.push('', 'Scrivi il comando del brano che vuoi scaricare.');
+            lines.push('', 'Per scaricare un brano scrivi il suo comando.');
+            if (playlist.items[0]) {
+                lines.push(`Esempio: /musicadl ${playlist.items[0].id || playlist.items[0].url}`);
+            }
             await reply(lines.join('\n'));
             return;
         }
