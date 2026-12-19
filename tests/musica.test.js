@@ -214,13 +214,11 @@ describe('/musica', () => {
         assert.ok(replies.includes(MUSICA_SEND_ERROR));
     });
 
-    it('mostra la playlist con pulsanti di download', async () => {
+    it('mostra la playlist con comandi di download', async () => {
         const replies = [];
-        const lists = [];
         await musica.execute({
             args: ['https://www.youtube.com/playlist?list=PL123'],
             reply: async (text) => replies.push(text),
-            sendList: async (payload) => lists.push(payload),
             getPlaylistItems: async () => ({
                 title: 'Mix',
                 total: 2,
@@ -234,11 +232,10 @@ describe('/musica', () => {
             remoteJid: 'chat',
         });
 
-        assert.deepEqual(replies, []);
-        assert.equal(lists.length, 1);
-        assert.match(lists[0].text, /1. A/);
-        assert.match(lists[0].text, /2. B/);
-        assert.deepEqual(lists[0].rows.map((row) => row.title), ['Scarica numero 1', 'Scarica numero 2']);
-        assert.deepEqual(lists[0].rows.map((row) => row.rowId), ['/musicadl a', '/musicadl b']);
+        assert.equal(replies.length, 1);
+        assert.match(replies[0], /1\. A/);
+        assert.match(replies[0], /\/musicadl a/);
+        assert.match(replies[0], /2\. B/);
+        assert.match(replies[0], /\/musicadl b/);
     });
 });
