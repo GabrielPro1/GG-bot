@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import musica, { MUSICA_DOWNLOAD_ERROR, MUSICA_SEND_ERROR, MUSICA_TOO_LARGE, MUSICA_USAGE } from '../plugins/fun/musica.js';
-import { downloadYoutubeMp3, parseYoutubeUrl } from '../lib/youtube/mp3.js';
+import { downloadYoutubeMp3, getYoutubePlaylistItems, parseYoutubeTarget, parseYoutubeUrl } from '../lib/youtube/mp3.js';
 
 const YOUTUBE_URL = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
 
@@ -16,6 +16,20 @@ describe('/musica URL', () => {
         assert.equal(parseYoutubeUrl('https://example.com/video'), null);
         assert.equal(parseYoutubeUrl('https://youtube.com.evil.test/watch?v=abc'), null);
         assert.equal(parseYoutubeUrl(''), null);
+    });
+
+    it('riconosce una playlist YouTube', () => {
+        assert.deepEqual(parseYoutubeTarget('https://www.youtube.com/playlist?list=PL123'), {
+            kind: 'playlist',
+            url: 'https://www.youtube.com/playlist?list=PL123',
+            listId: 'PL123',
+        });
+        assert.equal(parseYoutubeUrl('https://www.youtube.com/playlist?list=PL123'), null);
+    });
+
+    it('tratta un video con list come video singolo', () => {
+        const target = parseYoutubeTarget('https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=PL123');
+        assert.equal(target.kind, 'video');
     });
 });
 
@@ -79,6 +93,30 @@ describe('download MP3', () => {
 
         assert.equal(events.length, 1);
         assert.equal(events[0][1].recursive, true);
+    });
+
+    it('legge i primi elementi di una playlist', async () => {
+        const result = await getYoutubePlaylistItems({
+            url: 'https://www.youtube.com/playlist?list=PL123',
+            limit: 2,
+            ytdl: {
+                getPlaylist: async () => ({
+                    title: 'Mix',
+                    videos: [
+                        { id: 'a', title: 'A', url: 'https://www.youtube.com/watch?v=a' },
+                        { id: 'b', title: 'B', url: 'https://www.youtube.com/watch?v=b' },
+                        { id: 'c', title: 'C', url: 'https://www.youtube.com/watch?v=c' },
+                    ],
+                }),
+            },
+        });
+
+        assert.equal(result.title, 'Mix');
+        assert.equal(result.total, 3);
+        assert.deepEqual(result.items.map((item) => item.url), [
+            'https://www.youtube.com/watch?v=a',
+            'https://www.youtube.com/watch?v=b',
+        ]);
     });
 });
 
@@ -173,5 +211,33 @@ describe('/musica', () => {
             remoteJid: 'chat',
         });
         assert.ok(replies.includes(MUSICA_SEND_ERROR));
+    });
+
+    it('scarica i primi brani di una playlist', async () => {
+        const replies = [];
+        const sent = [];
+        await musica.execute({
+            args: ['https://www.youtube.com/playlist?list=PL123', '2'],
+            reply: async (text) => replies.push(text),
+            getPlaylistItems: async () => ({
+                title: 'Mix',
+                total: 3,
+                items: [
+                    { url: 'https://www.youtube.com/watch?v=a', title: 'A' },
+                    { url: 'https://www.youtube.com/watch?v=b', title: 'B' },
+                ],
+            }),
+            download: async ({ url }) => ({
+                buffer: Buffer.from('mp3-' + url),
+                fileName: url.slice(-1) + '.mp3',
+                title: url.slice(-1),
+                cleanup: async () => {},
+            }),
+            sock: { sendMessage: async (_jid, payload) => sent.push(payload.fileName) },
+            remoteJid: 'chat',
+        });
+        assert.deepEqual(sent, ['a.mp3', 'b.mp3']);
+        assert.ok(replies.some((text) => text.includes('Playlist *Mix*')));
+        assert.ok(replies.some((text) => text.includes('2 inviati, 0 falliti')));
     });
 });
