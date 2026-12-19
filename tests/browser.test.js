@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { Browsers } from '@whiskeysockets/baileys';
 import { hasRegisteredIdentity, resolveBrowser } from '../lib/whatsapp/browser.js';
 
-const WINDOWS_WEB = ['Windows', 'Firefox', '10.0.22631'];
+const WINDOWS_WEB = ['Mac OS', 'Safari', '14.4.1'];
 const PERSONAL_WEB = ['Mac OS', 'Chrome', '14.4.1'];
 const ANDROID_PHONE = typeof Browsers.androidPhone === 'function'
     ? Browsers.androidPhone('Chrome')
     : Browsers.android('Chrome');
 
 describe('WhatsApp browser selection', () => {
-    it('usa Firefox prima del pairing sul branch windows', () => {
+    it('usa Safari prima del pairing sul branch windows', () => {
         assert.deepEqual(resolveBrowser({}, { registered: false, branch: 'windows' }), WINDOWS_WEB);
     });
 
