@@ -1,4 +1,4 @@
-import { runGitPull } from '../../lib/deploy/git.js';
+import { resolveUpdateBranch, runGitPull } from '../../lib/deploy/git.js';
 import { restartBot } from '../../lib/deploy/restart.js';
 
 const MAX_OUTPUT = 900;
@@ -26,22 +26,42 @@ export default {
     emoji: '⬆️',
     aliases: ['update', 'aggiornabot', 'deploy'],
     ownerOnly: true,
-    description: 'Aggiorna il bot da personal e lo riavvia senza toccare auth',
-    execute: async ({ args, reply, gitPull = runGitPull, restart = restartBot, cwd = process.cwd() }) => {
+    description: 'Aggiorna il bot dalla branch attiva e lo riavvia senza toccare auth',
+    execute: async ({
+        args,
+        reply,
+        gitPull = runGitPull,
+        restart = restartBot,
+        resolveBranch = resolveUpdateBranch,
+        cwd = process.cwd(),
+        env = process.env,
+    }) => {
         if ((args ?? []).length > 0) {
             await reply('Uso: /aggiorna');
             return;
         }
 
-        await reply('⏳ Aggiorno il bot da `personal`...');
+        let branch;
+        try {
+            branch = resolveBranch({ cwd, env });
+        }
+        catch (error) {
+            await reply([
+                '❌ Aggiornamento interrotto.',
+                error instanceof Error ? error.message : String(error),
+            ].join('\n'));
+            return;
+        }
 
-        const pull = await gitPull({ cwd });
+        await reply(`⏳ Aggiorno il bot da \`${branch}\`...`);
+
+        const pull = await gitPull({ cwd, branch });
         if (!pull.ok) {
             await reply(renderGitError(pull));
             return;
         }
 
-        await reply('✅ Pull completato. Riavvio del bot in corso...');
+        await reply(`✅ Pull da \`${branch}\` completato. Riavvio del bot in corso...`);
 
         let restarted;
         try {
