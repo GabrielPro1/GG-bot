@@ -440,7 +440,12 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     // Non lasciare mai l'utente senza risposta: fallback al testo semplice.
                     const fallbackRows = options.rows ?? (options.sections ?? []).flatMap((s) => s.rows ?? []);
                     const lines = fallbackRows.map((row) => `• ${row.title} — ${row.rowId ?? row.id ?? ''}`);
-                    await sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') });
+                    try {
+                        await sock.sendMessage(chatJid, { text: [options.text, ...lines].join('\n') });
+                    }
+                    catch (error) {
+                        console.error('[menu] text fallback failed:', error);
+                    }
                 },
                 sendButtons: async (options) => {
                     try {

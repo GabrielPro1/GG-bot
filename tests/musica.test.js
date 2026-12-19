@@ -27,9 +27,10 @@ describe('/musica URL', () => {
         assert.equal(parseYoutubeUrl('https://www.youtube.com/playlist?list=PL123'), null);
     });
 
-    it('tratta un video con list come video singolo', () => {
+    it('tratta un video con list come playlist', () => {
         const target = parseYoutubeTarget('https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=PL123');
-        assert.equal(target.kind, 'video');
+        assert.equal(target.kind, 'playlist');
+        assert.equal(target.listId, 'PL123');
     });
 });
 

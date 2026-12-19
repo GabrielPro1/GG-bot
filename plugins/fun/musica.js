@@ -93,14 +93,19 @@ export default {
             const text = buildPlaylistText(playlist);
             const rows = buildPlaylistRows(playlist.items);
             if (typeof sendList === 'function') {
-                await sendList({
-                    title: 'Playlist YouTube',
-                    text,
-                    footer: 'GG-Bot • Musica',
-                    buttonText: 'Scegli un brano',
-                    rows,
-                });
-                return;
+                try {
+                    await sendList({
+                        title: 'Playlist YouTube',
+                        text,
+                        footer: 'GG-Bot • Musica',
+                        buttonText: 'Scegli un brano',
+                        rows,
+                    });
+                    return;
+                }
+                catch (error) {
+                    console.error('[musica] sendList playlist failed:', error);
+                }
             }
 
             await reply(text);
