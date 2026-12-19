@@ -352,6 +352,11 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     .sendMessage(chatJid, { image: imageBuffer, caption, mimetype })
                     .then(() => undefined),
                 sendList: async (options) => {
+                    console.error('[menu] sendList called:', {
+                        text: options.text,
+                        rows: (options.rows ?? []).length,
+                        sections: (options.sections ?? []).length,
+                    });
                     // Una sezione è una lista testuale: niente immagini.
                     if (options.plain) {
                         await sock.sendMessage(chatJid, { text: renderSectionList(options) });

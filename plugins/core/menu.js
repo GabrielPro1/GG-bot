@@ -4,8 +4,13 @@ export default {
     category: 'core',
     emoji: '📖',
     description: 'Mostra il menu di GG Bot',
-    execute: async ({ registry, sendList }) => {
+    execute: async ({ registry, sendList, reply }) => {
         const sections = buildMenuSections(registry);
+        console.error('[menu] execute:', sections.map((s) => s.key));
+        if (!sections.length) {
+            await reply('⚠️ Nessun comando disponibile nel menu.');
+            return;
+        }
         await sendList({
             text: 'Seleziona una categoria per vedere i comandi disponibili.',
             title: '✨ GG BOT — COMMAND CENTER ✨',
