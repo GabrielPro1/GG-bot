@@ -112,44 +112,34 @@ describe('Menu native flow payload structure (Baileys 7.2.1)', () => {
 
 describe('Menu lists sections, not commands', () => {
     it('exposes one row per category, each pointing at /sezione', async () => {
-        const { lists } = await callPlugin(MENU, makeRegistry());
-        assert.equal(lists.length, 1, 'menu must send a single list');
-
-        const rows = lists[0].rows;
-        const core = rows.find((r) => r.title === '⚙️ CORE');
-        const rpg = rows.find((r) => r.title === '💰 ECONOMIA');
-        const owner = rows.find((r) => r.title === '👑 OWNER');
-        assert.ok(core && rpg && owner, 'CORE, ECONOMIA and OWNER must all be listed');
-        assert.equal(core.rowId, '/sezione core');
-        assert.equal(rpg.rowId, '/sezione rpg');
-        assert.equal(owner.rowId, '/sezione owner');
+        const { replies } = await callPlugin(MENU, makeRegistry());
+        assert.equal(replies.length, 1, 'menu must send a single message');
+        const text = replies[0];
+        assert.match(text, /⚙️ CORE — \/sezione core/);
+        assert.match(text, /💰 ECONOMIA — \/sezione rpg/);
+        assert.match(text, /👑 OWNER — \/sezione owner/);
     });
 
     it('never points a top level row straight at a command', async () => {
-        const { lists } = await callPlugin(MENU, makeRegistry());
-        for (const row of lists[0].rows) {
-            assert.match(row.rowId, /^\/sezione \w+$/, `row "${row.title}" must open a section`);
-        }
-        assert.ok(
-            !lists[0].rows.some((row) => row.rowId === '/comandorpg1'),
-            'commands must not be selectable from the top level menu',
-        );
+        const { replies } = await callPlugin(MENU, makeRegistry());
+        const text = replies[0];
+        assert.ok(!text.includes('/comandorpg1'), 'commands must not be selectable from the top level menu');
+        assert.match(text, /\/sezione core/);
     });
 
     it('describes each section with a registry-derived count', async () => {
-        const { lists } = await callPlugin(MENU, makeRegistry());
-        const rows = lists[0].rows;
-        assert.equal(rows.find((r) => r.title === '⚙️ CORE').description, '1 comando disponibile');
-        assert.equal(rows.find((r) => r.title === '💰 ECONOMIA').description, '2 comandi disponibili');
-        assert.equal(rows.find((r) => r.title === '👑 OWNER').description, '2 comandi disponibili');
+        const { replies } = await callPlugin(MENU, makeRegistry());
+        const text = replies[0];
+        assert.match(text, /⚙️ CORE — \/sezione core \(1 comando disponibile\)/);
+        assert.match(text, /💰 ECONOMIA — \/sezione rpg \(2 comandi disponibili\)/);
+        assert.match(text, /👑 OWNER — \/sezione owner \(2 comandi disponibili\)/);
     });
 
     it('updates the counts when the registry changes', async () => {
         const before = await callPlugin(MENU, makeRegistry());
         const after = await callPlugin(MENU, makeRegistry([makeCommand('nuovorpg', 'rpg', '🎮')]));
-        const pick = (result) => result.lists[0].rows.find((r) => r.title === '💰 ECONOMIA').description;
-        assert.equal(pick(before), '2 comandi disponibili');
-        assert.equal(pick(after), '3 comandi disponibili');
+        assert.match(before.replies[0], /💰 ECONOMIA — \/sezione rpg \(2 comandi disponibili\)/);
+        assert.match(after.replies[0], /💰 ECONOMIA — \/sezione rpg \(3 comandi disponibili\)/);
     });
 });
 

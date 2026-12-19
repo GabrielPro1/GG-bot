@@ -134,42 +134,13 @@ describe('Menu rides on one carousel with the biz node', () => {
         harness = createHarness();
     });
 
-    it('sends a single carousel, so nobody sees the list twice', async () => {
+    it('sends /menu as plain text', async () => {
         await harness.send('/menu');
-        assert.equal(harness.relayed.length, 1, 'one message must be enough for every client');
-        assert.equal(harness.texts.length, 0);
-        assert.equal(harness.images.length, 0, 'menus must not send images');
-    });
-
-    it('relays with the biz node, without which Android drops the carousel', async () => {
-        await harness.send('/menu');
-        assert.equal(hasBizNode(harness.relayed[0].opts), true);
-    });
-
-    it('keeps the mixed native flow name and version 1, the only combination that survives', async () => {
-        await harness.send('/menu');
-        const { flow } = readRows(harness.relayed[0]);
-        assert.equal(flow.buttons[0].name, 'single_select');
-        assert.equal(flow.messageVersion, 1);
-        assert.equal(flow.messageParamsJson, '{}');
-        const node = harness.relayed[0].opts.additionalNodes.find((n) => n.tag === 'biz');
-        assert.equal(node.content[0].content[0].attrs.name, 'mixed');
-    });
-
-    it('carries a header without image inside the card', async () => {
-        await harness.send('/menu');
-        const { card } = readRows(harness.relayed[0]);
-        assert.equal(card.header.title, '✨ GG BOT — COMMAND CENTER ✨');
-        assert.equal(Boolean(card.header.hasMediaAttachment), false);
-        assert.equal(card.header.imageMessage ?? null, null);
-    });
-
-    it('lists the sections for /menu', async () => {
-        await harness.send('/menu');
-        assert.deepEqual(
-            readRows(harness.relayed[0]).rows.map((r) => r.id),
-            ['/sezione core', '/sezione rpg', '/sezione owner'],
-        );
+        assert.equal(harness.relayed.length, 0);
+        assert.equal(harness.texts.length, 1);
+        assert.match(harness.texts[0].text, /GG BOT/);
+        assert.match(harness.texts[0].text, /\/sezione core/);
+        assert.match(harness.texts[0].text, /\/sezione rpg/);
     });
 
     it('sends a section as plain text, with no image and no relay', async () => {
@@ -184,34 +155,11 @@ describe('Menu rides on one carousel with the biz node', () => {
         const { text } = harness.texts[0];
         assert.match(text, /💰/);
         assert.match(text, /𝐄𝐂𝐎𝐍𝐎𝐌𝐈𝐀/, 'the section name goes in the decorative font');
-        assert.ok(text.includes('/𝐫𝐮𝐛𝐚'), `ruba missing from:\n${text}`);
-        assert.ok(text.includes('/𝐮𝐬𝐨'), `uso missing from:\n${text}`);
+        assert.ok(text.includes('/𝐫𝐮𝐛𝐚'), `ruba missing from:
+${text}`);
+        assert.ok(text.includes('/𝐮𝐬𝐨'), `uso missing from:
+${text}`);
         assert.ok(text.includes('⮕'), 'the bullets come from the menu style');
         assert.ok(!/Scegli/.test(text), 'no selection button may be advertised');
-    });
-
-    it('drops to the plain native flow only when the carousel cannot be relayed', async () => {
-        harness.relayFailTimes = 1;
-        await harness.send('/menu');
-        assert.equal(harness.relayed.length, 1, 'the fallback replaces the carousel, it does not follow it');
-        assert.equal(isCarousel(harness.relayed[0]), false);
-        assert.equal(harness.texts.length, 0);
-    });
-
-    it('falls back to plain text when neither shape can be relayed', async () => {
-        harness.relayFailTimes = 2;
-        await harness.send('/menu');
-        assert.equal(harness.relayed.length, 0);
-        assert.equal(harness.texts.length, 1, 'the user must still get an answer');
-        assert.match(harness.texts[0].text, /\/sezione core/);
-    });
-
-    it('still answers with a card without image when the upload fails', async () => {
-        harness.uploadShouldThrow = true;
-        await harness.send('/menu');
-        assert.equal(harness.relayed.length, 1);
-        const { card } = readRows(harness.relayed[0]);
-        assert.equal(card.header.hasMediaAttachment ?? false, false);
-        assert.ok(card.header.title, 'the title must survive a failed upload');
     });
 });
