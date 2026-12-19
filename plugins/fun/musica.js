@@ -18,29 +18,7 @@ export const MUSICA_TOO_LARGE = '❌ L’MP3 è troppo grande per WhatsApp (mass
 export const MUSICA_DOWNLOAD_ERROR = '❌ Non sono riuscito a scaricare l’audio. Controlla il link e riprova.';
 export const MUSICA_SEND_ERROR = '❌ Ho scaricato l’MP3 ma non sono riuscito a inviarlo.';
 
-function buildPlaylistText(playlist) {
-    const lines = [
-        `🎵 *${playlist.title}*`,
-        '',
-        `Brani trovati: ${playlist.items.length}`,
-        '',
-    ];
-
-    playlist.items.forEach((item) => {
-        lines.push(`${item.index}. ${item.title}`);
-    });
-
-    lines.push('', 'Scegli un brano dal menu per scaricarlo.');
-    return lines.join('\n');
-}
-
-function buildPlaylistRows(items) {
-    return items.map((item) => ({
-        title: `Scarica numero ${item.index}`,
-        description: item.title.slice(0, 72),
-        rowId: `/musicadl ${item.id || item.url}`,
-    }));
-}
+// playlist mostrata come testo per evitare il relay interattivo bloccante
 
 async function sendMp3({ sock, remoteJid, result }) {
     if (result.buffer.length > MAX_AUDIO_BYTES) {
@@ -91,25 +69,18 @@ export default {
                 return;
             }
 
-            const text = buildPlaylistText(playlist);
-            const rows = buildPlaylistRows(playlist.items);
-            if (typeof sendList === 'function') {
-                try {
-                    await sendList({
-                        title: 'Playlist YouTube',
-                        text,
-                        footer: 'GG-Bot • Musica',
-                        buttonText: 'Scegli un brano',
-                        rows,
-                    });
-                    return;
-                }
-                catch (error) {
-                    console.error('[musica] sendList playlist failed:', error);
-                }
+            const lines = [
+                `🎵 *${playlist.title}*`,
+                '',
+                `Brani trovati: ${playlist.items.length}`,
+                '',
+            ];
+            for (const item of playlist.items) {
+                lines.push(`${item.index}. ${item.title}`);
+                lines.push(`   /musicadl ${item.id || item.url}`);
             }
-
-            await reply(text);
+            lines.push('', 'Scrivi il comando del brano che vuoi scaricare.');
+            await reply(lines.join('\n'));
             return;
         }
 
