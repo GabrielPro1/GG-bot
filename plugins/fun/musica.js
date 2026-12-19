@@ -80,7 +80,8 @@ export default {
             try {
                 playlist = await getPlaylistItems({ url: target.url });
             }
-            catch {
+            catch (error) {
+                console.error('[musica] playlist error:', error);
                 await reply(MUSICA_DOWNLOAD_ERROR);
                 return;
             }
@@ -130,7 +131,8 @@ export default {
                 return;
             }
         }
-        catch {
+        catch (error) {
+            console.error('[musica] send error:', error);
             await reply(MUSICA_SEND_ERROR);
         }
         finally {
