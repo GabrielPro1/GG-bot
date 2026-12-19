@@ -353,9 +353,11 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                     .then(() => undefined),
                 sendList: async (options) => {
                     console.error('[menu] sendList called:', {
-                        text: options.text,
+                        plain: Boolean(options.plain),
                         rows: (options.rows ?? []).length,
                         sections: (options.sections ?? []).length,
+                        title: options.title,
+                        text: options.text,
                     });
                     // Una sezione è una lista testuale: niente immagini.
                     if (options.plain) {
