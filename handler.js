@@ -37,18 +37,21 @@ function saudioReminder(step) {
         ? '🔊 Inviami uno *sticker* per continuare (o scrivi "annulla").'
         : '🔊 Inviami l\'*audio* da inserire nello sticker (o scrivi "annulla").';
 }
-function extractMentionedJids(message) {
-    const mentionedJid = message?.extendedTextMessage?.contextInfo?.mentionedJid;
+function extractMentionedJids(content) {
+    const mentionedJid = content?.extendedTextMessage?.contextInfo?.mentionedJid;
     return mentionedJid ?? [];
 }
 function resolveMentions(identityService, message) {
-    return extractMentionedJids(message).map((jid) => ({
+    const raw = message?.message ?? message;
+    const content = normalizeMessageContent(raw) ?? (raw && typeof raw === 'object' ? raw : null);
+    return extractMentionedJids(content).map((jid) => ({
         jid,
         identity: identityService.fromJid(jid),
     }));
 }
 function resolveQuoted(identityService, message) {
-    const content = normalizeMessageContent(message);
+    const raw = message?.message ?? message;
+    const content = normalizeMessageContent(raw) ?? (raw && typeof raw === 'object' ? raw : null);
     const contextInfo = content?.extendedTextMessage?.contextInfo
         ?? content?.imageMessage?.contextInfo
         ?? content?.videoMessage?.contextInfo
@@ -76,9 +79,10 @@ function captionPreview(caption) {
     return caption ? truncateText(caption) : undefined;
 }
 function summarizeMessage(message) {
-    const content = normalizeMessageContent(message);
+    const raw = message?.message ?? message;
+    const content = normalizeMessageContent(raw) ?? (raw && typeof raw === 'object' ? raw : null);
     if (!content) {
-        const rawKeys = message && typeof message === 'object' ? Object.keys(message) : [];
+        const rawKeys = raw && typeof raw === 'object' ? Object.keys(raw) : [];
         return { kind: 'empty', preview: rawKeys.length ? `keys:${rawKeys.join(',')}` : undefined };
     }
     if (content.conversation)
@@ -137,7 +141,8 @@ function summarizeMessage(message) {
     return { kind: firstSetKey ?? 'unknown' };
 }
 function extractText(message) {
-    const content = normalizeMessageContent(message);
+    const raw = message?.message ?? message;
+    const content = normalizeMessageContent(raw) ?? (raw && typeof raw === 'object' ? raw : null);
     if (content?.conversation)
         return content.conversation;
     if (content?.extendedTextMessage?.text)
@@ -257,7 +262,8 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
             const reply = (replyText) => sock.sendMessage(chatJid, { text: replyText }).then(() => undefined);
             const saudioPending = getSaudioPending(identity.userId);
             if (saudioPending?.chat === chatJid) {
-                const content = normalizeMessageContent(message.message);
+                const rawContent = message.message;
+                const content = normalizeMessageContent(rawContent) ?? (rawContent && typeof rawContent === 'object' ? rawContent : null);
                 if (saudioPending.step === 'sticker' && content?.stickerMessage) {
                     try {
                         const stickerBuffer = await downloadMediaMessage(message, 'buffer', {});
