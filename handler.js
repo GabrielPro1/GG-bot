@@ -423,7 +423,7 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                         await withTimeout(sock.relayMessage(chatJid, fullMsg.message, {
                             messageId: fullMsg.key.id,
                             additionalNodes,
-                        }), 5000, 'relay');
+                        }), 1500, 'relay');
                     };
                     const body = proto.Message.InteractiveMessage.Body.create({ text: options.text });
                     const footer = proto.Message.InteractiveMessage.Footer.create({ text: options.footer });
