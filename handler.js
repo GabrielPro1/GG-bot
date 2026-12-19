@@ -235,6 +235,7 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
                 `  id             : ${message.key.id ?? '-'}`,
                 `  remoteJid      : ${message.key.remoteJid ?? '-'}`,
                 `  remoteJidAlt   : ${message.key.remoteJidAlt ?? '-'}`,
+                `  replyTo        : ${chatJid}`,
                 `  participant    : ${message.key.participant ?? '-'}`,
                 `  participantAlt : ${message.key.participantAlt ?? '-'}`,
                 `  messageType    : ${summary.kind}`,
