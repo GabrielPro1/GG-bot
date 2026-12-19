@@ -216,7 +216,11 @@ export function registerMessageLogger(sock, identityService, dispatcher, ai = di
             // sincronizzazioni arrivano come "append" e vanno ignorati.
             if (type !== 'notify')
                 return;
-            const chatJid = message.key.remoteJid;
+            const rawChatJid = message.key.remoteJid;
+            const altChatJid = message.key.remoteJidAlt;
+            const chatJid = !isJidGroup(rawChatJid) && rawChatJid?.endsWith('@lid') && typeof altChatJid === 'string' && altChatJid.endsWith('@s.whatsapp.net')
+                ? altChatJid
+                : rawChatJid;
             // I canali (@newsletter) e gli status non sono chat: non vanno né
             // loggati né processati.
             if (!chatJid || isIgnoredMessage(message))
